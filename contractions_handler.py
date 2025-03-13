@@ -1,0 +1,825 @@
+class qrk:
+# a class to generate quarks that remember from  which  hadron  they   are
+    def __init__(self, ff, hdrn_t, mntm, flvr, qrk_hdrn_p):
+        self.ff         = ff
+# corresponds to the numerical factor, with which the hadron is multiplied
+        self.hdrn_t     = hdrn_t
+# corresponds  to   the  hadron   type,   in   which   the   quark   lives
+        self.mntm       = mntm
+# corresponds       to      the      momentum      of      the      hadron
+        self.flvr       = flvr
+# corresponds       to      the        flavor        of     the      quark
+        self.qrk_hdrn_p = qrk_hdrn_p
+# corresponds    to    the    quark    position    inside    the    hadron
+
+# The following four get-functions  are  to  obtain  the  above  properties
+    def gff(self):
+        return self.ff
+    def ghdrn_t(self):
+        return self.hdrn_t
+    def gmntm(self):
+        return self.mntm
+    def gflvr(self):
+        return self.flvr
+    def gqrk_hdrn_p(self):
+        return self.qrk_hdrn_p
+
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+
+
+
+class hdrn:
+# a class to generate one single-hadron state, that  has no  superposition
+# this will be the most important calss, from which all other classes with
+# multihadrons      and      superpositions      will     be     generated
+# as shown below all properties of the hadron are inherited by the  quarks
+    def __init__(self, ff, hdrn_t, mntm, *qrks, barness = False):
+        self.ff      = ff
+# ff corresponds to the numerical factor multiplied by the qurak structure
+        self.hdrn_t  = hdrn_t
+# hdrn_t corresponds to the type of the hadron. It must end with B in case
+# the     hadron     is         taken     to         be     in         bar
+        self.mntm    = mntm
+# mntm    is     the      momentum       carried       by    the    hadron
+        if len(qrks) > 0 and isinstance(qrks[-1], bool):
+            self.qrks = qrks[:-1]
+            self.barness = qrks[-1]
+        else:
+            self.qrks = qrks
+            self.barness = barness
+# qrks corresponds to the flavor structure of the  hadron,  they  must  be
+# given  in   the   correct   order,   e.g.,    for   Nucleonp   we   have
+# flavor structure is uud, and hence, qrks must be given as: 'u', 'u', 'd'
+# barness   will     be     used   as  True in   the  bar  fuction,  which
+# creates          the          corresponding    bar-version of the hadron
+# The following  get-functions are   to obtain    the    above  properties
+    def gff(self):
+        return self.ff
+    def ghdrn_t(self):
+        return self.hdrn_t
+    def gmntm(self):
+        return self.mntm
+    def gqrks(self):
+        return list(self.qrks)
+    def gbarness(self):
+        return self.barness
+    def gallprp(self):
+        return [self.hdrn_t, self.mntm, list(self.qrks), self.barness]
+# The following  get-functions are   to obtain    the    above  properties
+    def O(self, ffex = None):
+# function to generate a list of all    quarks     inside     the   hadron
+# it     can    take     an argument "ffex" if we need the quark structure
+# multiplied     by an  extra  factor, as required for multi-hadron states
+# like h2 and h3s. When  the  hdrn-type     object     is    called    via 
+# bar,     the     block     under  "if barness"         is      evaluated
+# otherwise, the block under "if not barness" will be executed accordingly
+        operator = []
+        if not self.barness:
+            for i, qr in enumerate(self.qrks):
+                if ffex == None:
+                    operator.append(qrk(self.ff, self.hdrn_t, self.mntm, qr, i))
+                else:
+                    nwff = ffex * self.ff
+                    operator.append(qrk(nwff, self.hdrn_t, self.mntm, qr, i))
+            return operator
+        elif self.barness:
+            karm = len(self.qrks) - 1
+            for i, qr in enumerate(self.qrks):
+                if ffex == None:
+                    operator.append(qrk(self.ff, self.hdrn_t, self.mntm, qr, karm - i))
+                else:
+                    nwff = ffex * self.ff
+                    operator.append(qrk(nwff, self.hdrn_t, self.mntm, qr, karm - i))
+            return operator
+        else:
+            raise TypeError(f"Error in generating the list containing the flavor structure of the hadron")
+    def __eq__(self, other):
+        return isinstance(other, hdrn) and self.gallprp() == other.gallprp()
+    def __add__(self, other):
+        if isinstance(other, hdrn):
+# add 2 single hadrons to each  others    to    form    a    superposition
+            if self == other:
+                nff = self.gff() + other.gff()
+                return hdrn(nff, self.hdrn_t, self.mntm, *self.qrks, barness = self.barness)
+            else:
+                return mhdrn(2, self, other)
+        elif isinstance(other, mhdrn):
+# add  one   single   hadron   to  a   superposition   of  single  hadrons
+            nwmhdrn    = []
+            appearence = 0
+            for i, hadron in enumerate(other.gAhdrn()):
+# see if  the self can be added to one of the hadrons of the superposition
+                if (hadron == self) and (appearence == 0):
+                    nhdrn = hadron + self
+                    nwmhdrn.append(nhdrn)
+                    appearence += 1
+                else:
+                    nwmhdrn.append(hadron)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = other.glngt()  + 1
+                nwmhdrn.append(self)
+                return mhdrn(nwlngt, *nwmhdrn)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = other.glngt()
+                return mhdrn(nwlngt, *nwmhdrn)
+    def __radd__(self, other):
+        if isinstance(other, mhdrn):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, hdrn):
+            return self + (-1 * other)
+        elif isinstance(other, mhdrn):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, hdrn):
+            return other + (-1 * self)
+        elif isinstance(other, mhdrn):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):#Include sp.Basic, sp.Number
+# multiply     a       single       hadron       with       a       number
+            nff = other * (self.gff())
+            return hdrn(nff, self.hdrn_t, self.mntm, *self.qrks, barness=self.barness)
+        elif isinstance(other, hdrn):
+# multiply two single hadrons with each others to build  a  rank-2  tensor
+            return h2(self, other)
+        elif isinstance(other, mhdrn):
+# multiply one single hadron with a superposition of     single    hadrons
+            nh2 = []
+            for hadron in other.gAhdrn():
+                nh2.append(self * hadron)
+            return mh2(other.glngt(), *nh2)
+        elif isinstance(other, h2):
+# multiply one single hadron  with   rank-2  tensor  (i.e. a h2-object) to
+# build  a     rank-3     tensor    i.e.,    a   three-hadron state object
+# of          the         type              h3           ( three Hadrons )
+            hdrnpair = h2(self, other.ghdrn1())
+            return h3(hdrnpair, other.ghdrn2())
+        elif isinstance(other, mh2):
+            nh3 = []
+            for two_hadrons in other.gAhdrn():
+                nh3.append(self * two_hadrons)
+            return mh3(other.glngt(), *nh3)
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self * other
+        elif isinstance(other, mhdrn):
+            nh2 = []
+            for hadron in other.gAhdrn():
+                nh2.append(hadron * self)
+            return mh2(other.glngt(), *nh2)
+        elif isinstance(other, h2):
+            return h3(other, self)
+        elif isinstance(other, mh2):
+            nh3 = []
+            for two_hadrons in other.gAhdrn():
+                nh3.append(two_hadrons * self)
+            return mh3(other.glngt(), *nh3)
+        raise TypeError(f"Unsupported operand type(s) for *")
+
+    def __truediv__(self, other):
+# multiply one single hadron  with   rank-2  tensor  (i.e. a h2-object) to
+# divide     a       single        hadron        with       a       number
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            nff = (self.gff())/other
+            return hdrn(nff, self.hdrn_t, self.mntm, *self.qrks, barness=self.barness)
+    def __rtruediv__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self / other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for /")
+
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+
+
+def barOH(hdrn_state):
+# function     to     generate    the   bar version of a one single-hadron
+    ff     = hdrn_state.gff()
+    mntm   = hdrn_state.gmntm()
+    qrks   = hdrn_state.gqrks()
+# if the hadron is to be taken in bar, then its name will    be    changed
+# B is removed  when  taking  the  bar of a hadron which is already in bar
+# or  B is   added    in  when     the    hadron    is    not    in    bar
+    if hdrn_state.ghdrn_t()[-1] == 'B':
+        print("You are taking the bar of a hadron already in bar!\n")
+        print("Notice that quark positions in a bar-bar hadron follow the order")
+        print("of the flavor structure in the bar hadron.")
+        hdrn_t = hdrn_state.ghdrn_t()[:-1]
+    else:
+        hdrn_t = hdrn_state.ghdrn_t() + 'B'
+    nwqrks = []
+    for i in qrks:
+        if i[-1] == 'B':
+            nwqrks.append(i[0])
+        else:
+            nwqrks.append(i + 'B')
+    nwqrks.reverse()
+    return hdrn(ff, hdrn_t, mntm, *nwqrks, barness = True)
+def bar(hdrn_state):
+# this is the main function that is going to be used to generate  the  bar
+# for arbitrary state of hadrons, i.e.  single  hadron,  multihadrons  and
+# also                                                      superpositions
+    if isinstance(hdrn_state, hdrn):
+# generate the bar      version         for         a        single-hadron
+        return barOH(hdrn_state)
+    elif isinstance(hdrn_state, mhdrn):
+# generate the bar      version     for  a superposition of single-hadrons
+        nwhdrns = []
+        for hadron in hdrn_state.gAhdrn():
+            nwhdrns.append(barOH(hadron))
+        return  mhdrn(hdrn_state.glngt(), *nwhdrns)
+    elif isinstance(hdrn_state, h2):
+# generate the bar      version for  a    h2-type operator (rank-2 tensor)
+        hdrn1 = barOH(hdrn_state.ghdrn1())
+        hdrn2 = barOH(hdrn_state.ghdrn2())
+        return h2(hdrn2, hdrn1)
+    elif isinstance(hdrn_state, mh2):
+# generate   the     bar     version for    a      multi-h2-hadron   state
+        nwh2 = []
+        for tnsr in hdrn_state.gAhdrn():
+            hdrn1 = barOH(tnsr.ghdrn1())
+            hdrn2 = barOH(tnsr.ghdrn2())
+            nwh2.append(h2(hdrn2, hdrn1))
+        return mh2(hdrn_state.glngt(), *nwh2)
+    elif isinstance(hdrn_state, h3):
+# generate the bar      version for  a    h3-type operator (rank-3 tensor)
+        hdrn1 = barOH(hdrn_state.ghdrn1())
+        hdrn2 = barOH(hdrn_state.ghdrn2())
+        hdrn3 = barOH(hdrn_state.ghdrn3())
+        nhdrnpair = hdrn3 * hdrn2
+        return h3(nhdrnpair, hdrn1)
+    elif isinstance(hdrn_state, mh3):
+# generate   the     bar     version for    a      multi-h3-hadron   state
+        nwh3 = []
+        for tnsr in hdrn_state.gAhdrn():
+            hdrn1 = barOH(tnsr.ghdrn1())
+            hdrn2 = barOH(tnsr.ghdrn2())
+            hdrn3 = barOH(tnsr.ghdrn3())
+            nhdrnpair = hdrn3 * hdrn2
+            nwh3.append(h3(nhdrnpair, hdrn1))
+        return mh3(hdrn_state.glngt(), *nwh3)
+
+
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+
+class mhdrn:
+# this  calss  is  a  superposition     of     single-hadron     operators
+    def __init__(self, sts_n, *hdrns):
+        self.sts_n = sts_n
+# sts_n = number of states. It tells how many hadorns are in superposition
+        self.hdrns = hdrns
+# hdrns              are                    hdrn-type              objects
+
+# get-functions to extract all   relevant     infromations  from the mhdrn
+    def glngt(self):
+# function      to      get      the    length    of   the   superposition
+        return self.sts_n
+    def gOhdrn(self, nhdrn):
+# function         to           pick       up        hadron number "nhdrn"
+        return self.hdrns[nhdrn]
+    def gAhdrn(self):
+# function         to           give    all   hadrons in the superposition
+        return list(self.hdrns)
+    def __add__(self, other):
+# add        two       mhdrn       states       to       each       others
+        if isinstance(other, mhdrn):
+            added_sts_n = other.glngt()  + self.glngt()
+            added_hdrns = other.gAhdrn() + self.gAhdrn()
+            return mhdrn(added_sts_n, *added_hdrns)
+        elif isinstance(other, hdrn):
+# add  one   single   hadron   to  a   superposition   of  single  hadrons
+            nwmhdrn    = []
+            appearence = 0
+            for i, hadron in enumerate(self.gAhdrn()):
+# see if  the self can be added to one of the hadrons of the superposition
+                if (hadron == other) and (appearence == 0):
+                    nhdrn = hadron + other
+                    nwmhdrn.append(nhdrn)
+                    appearence += 1
+                else:
+                    nwmhdrn.append(hadron)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = self.glngt()  + 1
+                nwmhdrn.append(other)
+                return mhdrn(nwlngt, *nwmhdrn)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = self.glngt()
+                return mhdrn(nwlngt, *nwmhdrn)
+    def __radd__(self, other):
+        if isinstance(other, hdrn):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, mhdrn):
+            return self + (-1 * other)
+        elif isinstance(other, hdrn):
+            return self + (-1 * other)
+
+    def __rsub__(self, other):
+        if isinstance(other, mhdrn):
+            return other + (-1 * self)
+        elif isinstance(other, hdrn):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+# multiply   an   mhdrn-object       state       with       a       number
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):#Include sp.Basic, sp.Number
+            nwhdrns = []
+            for hadron in self.gAhdrn():
+                nwhdrns.append(other * hadron)
+            return mhdrn(self.sts_n, *nwhdrns)
+        elif isinstance(other, hdrn):
+# multiply one single hadron with a superposition of     single    hadrons
+            nh2 = []
+            for hadron in self.gAhdrn():
+                nh2.append(hadron * other)
+            return mh2(self.glngt(), *nh2)
+        elif isinstance(other, mh2):
+            h3container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron in self.gAhdrn():
+                for tnsr in other.gAhdrn():
+                    h3container.append(hadron * tnsr)
+            return mh3(totalngth, *h3container)
+    def __rmul__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            return self * other
+        elif isinstance(other, hdrn):
+            nh2 = []
+            for hadron in self.gAhdrn():
+                nh2.append(other * hadron)
+            return mh2(self.glngt(), *nh2)
+        elif isinstance(other, mh2):
+            h3container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron in self.gAhdrn():
+                for tnsr in other.gAhdrn():
+                    h3container.append(tnsr * hadron)
+            return mh3(totalngth, *h3container)
+        else:
+            raise TypeError(f"wrong multiplication with multihadron state")
+# divide    an    mhdrn-object       state       with       a       number
+    def __truediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwhdrns = []
+            for hadron in self.gAhdrn():
+                nwhdrns.append(hadron/other)
+            return mhdrn(self.sts_n, *nwhdrns)
+
+    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwhdrns = []
+            for hadron in self.gAhdrn():
+                nwhdrns.append(hadron/other)
+            return mhdrn(self.sts_n, *nwhdrns)
+        else:
+            raise TypeError(f"wrong division with multihadron state")
+
+########################
+
+
+class h2:
+# a class  to  generate     a     two-hadron     state     (rank-2 tensor)
+    def __init__(self, hdrn1, hdrn2):
+# hdrn1 is the first  hadron  while      hdrn2 is the      second      one
+        self.hdrn1   = hdrn1
+        self.hdrn2   = hdrn2
+        self.ff1     = (self.hdrn1).gff()
+        self.ff2     = (self.hdrn2).gff()
+# ff1  and   ff2   are   the   numerical   factors  inside hdrn1 and hdrn2
+# functions to  get the   individual   hadrons   of   the   tensor product
+    def gsprnf(self):
+        return self.ff1 * self.ff2
+    def ghdrn1(self):
+        return hdrn(self.ff1 * self.ff2, (self.hdrn1).ghdrn_t(), (self.hdrn1).gmntm(), *(self.hdrn1).gqrks(), barness = (self.hdrn1).gbarness())
+    def ghdrn2(self):
+        return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
+    def __eq__(self, other):
+        return isinstance(other, h2) and (self.ghdrn1() == other.ghdrn1()) and (self.ghdrn2() == other.ghdrn2())
+    def __add__(self, other):
+        if isinstance(other, h2):
+            if self == other:
+                nhdrn1 = self.ghdrn1() + other.ghdrn1()
+                return h2(nhdrn1, self.ghdrn2())
+            else:
+                return mh2(2, self, other)
+        elif isinstance(other, mh2):
+# add one zwhdrn-type object to a  superposition  of  zwhdrn-type  objects
+            nwh2    = []
+            appearence = 0
+            for i, towhadrons in enumerate(other.gAhdrn()):
+# see if  the self can be added to one of the hadrons of the superposition
+                if (towhadrons == self) and (appearence == 0):
+                    nthdrns = towhadrons + self
+                    nwh2.append(nthdrns)
+                    appearence += 1
+                else:
+                    nwh2.append(towhadrons)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = other.glngt()  + 1
+                nwh2.append(self)
+                return mh2(nwlngt, *nwh2)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = other.glngt()
+                return mh2(nwlngt, *nwh2)
+    def __radd__(self, other):
+        if isinstance(other, mh2):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, h2):
+            return self + (-1 * other)
+        elif isinstance(other, mh2):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, h2):
+            return other + (-1 * self)
+        elif isinstance(other, mh2):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+    def __mul__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+# multiply     a       single       h2-type       with      a    number
+            nhdrn1 = other * self.ghdrn1()
+            return h2(nhdrn1, self.ghdrn2())
+        elif isinstance(other, hdrn):
+# multiply one single hadron with  rank-2 tensor (i.e.m a h2-object) to 
+# build  a     rank-3     tensor    i.e.,    a   three-hadron state object
+# of          the         type             h3          ( drei Hadrons )
+            return h3(self, other)
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self * other
+        elif isinstance(other, hdrn):
+            hdrnpair = h2(other, self.ghdrn1())
+            return h3(hdrnpair, self.ghdrn2())
+        raise TypeError(f"Unsupported operand type(s) for *")
+
+    def __truediv__(self, other):
+# divide     a       single        hadron        with       a       number
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+# multiply     a       single       h2-type       with      a    number
+            nhdrn1 = self.ghdrn1() / other
+            return h2(nhdrn1, self.ghdrn2())
+    def __rtruediv__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self / other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for /")
+
+
+########################
+
+class mh2:
+# this  class  is  a  superposition      of      two-hadrons     operators
+    def __init__(self, sts_n, *h2s):
+        self.sts_n = sts_n
+# sts_n = states number.  It tells how many 2-hadorns are in superposition
+        self.h2s = h2s
+# h2s              are                  h2-type              objects
+
+# get-functions to extract all   relevant     infromations  from the mhdrn
+    def glngt(self):
+# function      to      get      the      length      of     the     state
+        return self.sts_n
+    def gOhdrn(self, nhdrn):
+# function         to            pick   up  one  term of the superposition
+        return self.h2s[nhdrn]
+    def gAhdrn(self):
+# function         to           give    all   states  in the superposition
+        return list(self.h2s)
+    def __add__(self, other):
+# add        two      mh2       states       to       each       others
+        if isinstance(other, mh2):
+            added_sts_n = other.glngt()  + self.glngt()
+            added_hdrns = other.gAhdrn() + self.gAhdrn()
+            return mh2(added_sts_n, *added_hdrns)
+        elif isinstance(other, h2):
+# add  one   single   tnsor   to  a   superposition    of  single   tnsors
+            nwh2    = []
+            appearence = 0
+            for i, tnsor in enumerate(self.gAhdrn()):
+# see if  the self can be added to one of the tnsors of the superposition
+                if (tnsor == other) and (appearence == 0):
+                    nhdrn = tnsor + other
+                    nwh2.append(nhdrn)
+                    appearence += 1
+                else:
+                    nwh2.append(tnsor)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = self.glngt()  + 1
+                nwh2.append(other)
+                return mh2(nwlngt, *nwh2)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = self.glngt()
+                return mh2(nwlngt, *nwh2)
+    def __radd__(self, other):
+        if isinstance(other, h2):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, mh2):
+            return self + (-1 * other)
+        elif isinstance(other, h2):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, mh2):
+            return other + (-1 * self)
+        elif isinstance(other, h2):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+
+# multiply   a   mh2-object       state       with       a       number
+    def __mul__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwh2s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1 = tnsor.ghdrn1() * other
+                nwh2s.append(h2(nhdrn1, tnsor.ghdrn2()))
+            return mh2(self.sts_n, *nwh2s)
+        elif isinstance(other, hdrn):
+            nh3 = []
+            for two_hadrons in self.gAhdrn():
+                nh3.append(two_hadrons * other)
+            return mh3(self.glngt(), *nh3)
+        elif isinstance(other, mh1):
+            h3container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron in other.gAhdrn():
+                for tnsr in self.gAhdrn():
+                    h3container.append(tnsr * hadron)
+            return mh3(totalngth, *h3container)
+    def __rmul__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            return self * other
+        elif isinstance(other, hdrn):
+            nh3 = []
+            for two_hadrons in self.gAhdrn():
+                nh3.append(other * two_hadrons)
+            return mh3(self.glngt(), *nh3)
+        elif isinstance(other, mh1):
+            h3container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron in other.gAhdrn():
+                for tnsr in self.gAhdrn():
+                    h3container.append(hadron * tnsr)
+            return mh3(totalngth, *h3container)
+        else:
+            raise TypeError(f"wrong multiplication with multihadron state")
+# divide    an    mhdrn-object       state       with       a       number
+    def __truediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwh2s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1 = tnsor.ghdrn1() / other
+                nwh2s.append(h2(nhdrn1, tnsor.ghdrn2()))
+            return mh2(self.sts_n, *nwh2s)
+    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            return self / other
+        else:
+            raise TypeError(f"wrong division with multihadron state")
+
+
+
+########################
+########################
+
+class h3:
+# a class  to  generate     a    three-hadron     state     (rank-3 tensor)
+    def __init__(self, hdrn_pair, hdrn3):
+        self.hdrn_pair  = hdrn_pair
+        self.hdrn1      = (self.hdrn_pair).ghdrn1()
+        self.hdrn2      = (self.hdrn_pair).ghdrn2()
+        self.hdrn3      = hdrn3
+# hdrn1, hdrn2, hdrn3 are the first, second and third hadron, repsectively
+        self.ff1        = (self.hdrn1).gff()
+        self.ff2        = (self.hdrn2).gff()
+        self.ff3        = (self.hdrn3).gff()
+        self.totalff    = self.ff1 * self.ff2 * self.ff3
+# ff1, ff2 and ff2 are the numerical factors inside hdrn1, hdrn2 and hdrn3
+# functions to  get the   individual   hadrons   of   the   tensor product
+    def gsprnf(self):
+        return self.totalff
+    def ghdrn1(self):
+        return hdrn(self.totalff, (self.hdrn3).ghdrn_t(), (self.hdrn3).gmntm(), *(self.hdrn3).gqrks(), barness = (self.hdrn3).gbarness())
+    def ghdrn2(self):
+        return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
+    def ghdrn3(self):
+        return hdrn(1, (self.hdrn3).ghdrn_t(), (self.hdrn3).gmntm(), *(self.hdrn3).gqrks(), barness = (self.hdrn3).gbarness())
+    def __eq__(self, other):
+        return isinstance(other, h3) and self.ghdrn1() == other.ghdrn1() and self.ghdrn2() == other.ghdrn2() and self.ghdrn3() == other.ghdrn3()
+    def __add__(self, other):
+        if isinstance(other, h3):
+            if self == other:
+                nhdrn1 = self.ghdrn1() + other.ghdrn1()
+                nhdrn_pair = nhdrn1 * self.ghdrn2()
+                return h3(nhdrn_pair, self.ghdrn3())
+            else:
+                return mh3(2, self, other)
+        elif isinstance(other, mh3):
+# add one zwhdrn-type object to a  superposition   of     h3-type  objects
+            nwh3    = []
+            appearence = 0
+            for i, thrhadrons in enumerate(other.gAhdrn()):
+# see if  the self can be added to one of the hadrons of the superposition
+                if (thrhadrons == self) and (appearence == 0):
+                    nthdrns = thrhadrons + self
+                    nwh3.append(nthdrns)
+                    appearence += 1
+                else:
+                    nwh3.append(thrhadrons)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = other.glngt()  + 1
+                nwh3.append(self)
+                return mh3(nwlngt, *nwh3)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = other.glngt()
+                return mh3(nwlngt, *nwh3)
+    def __radd__(self, other):
+        if isinstance(other, mh3):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, h3):
+            return self + (-1 * other)
+        elif isinstance(other, mh3):
+            return self + (-1 * other)
+
+    def __rsub__(self, other):
+        if isinstance(other, h3):
+            return other + (-1 * self)
+        elif isinstance(other, mh3):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+    def __mul__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+# multiply     a       single       h3-type       with      a    number
+            nhdrn1     = other * self.ghdrn1()
+            nhdrn_pair = nhdrn1 * self.ghdrn2()
+            return h3(nhdrn_pair, self.ghdrn3())
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self * other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for *")
+
+    def __truediv__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+# multiply     a       single       h3-type       with      a    number
+            nhdrn1     =  self.ghdrn1() / other
+            nhdrn_pair = nhdrn1 * self.ghdrn2()
+            return h3(nhdrn_pair, self.ghdrn3())
+    def __rtruediv__(self, other):
+        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+            return self / other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for /")
+
+
+
+
+
+
+########################
+
+
+class mh3:
+# this  class  is  a  superposition      of    three-hadrons     operators
+    def __init__(self, sts_n, *h3s):
+        self.sts_n = sts_n
+# sts_n = states number.  It tells how many 3-hadorns are in superposition
+        self.h3s = h3s
+# h3s               are                    h3-type                 objects
+# get-functions to extract all   relevant     infromations  from the mhdrn
+    def glngt(self):
+# function      to      get      the      length      of     the     state
+        return self.sts_n
+    def gOhdrn(self, nhdrn):
+# function         to            pick   up  one  term of the superposition
+        return self.h3s[nhdrn]
+    def gAhdrn(self):
+# function         to           give    all   states  in the superposition
+        return list(self.h3s)
+    def __add__(self, other):
+# add        two      mh2       states       to       each       others
+        if isinstance(other, mh3):
+            added_sts_n = other.glngt()  + self.glngt()
+            added_hdrns = other.gAhdrn() + self.gAhdrn()
+            return mh3(added_sts_n, *added_hdrns)
+        elif isinstance(other, h3):
+# add    one  h3-type object to a  superposition   of     h3-type  objects
+            nwh3    = []
+            appearence = 0
+            for i, thrhadrons in enumerate(self.gAhdrn()):
+# see if  the self can be added to one of the hadrons of the superposition
+                if (thrhadrons == other) and (appearence == 0):
+                    nthdrns = thrhadrons + other
+                    nwh3.append(nthdrns)
+                    appearence += 1
+                else:
+                    nwh3.append(thrhadrons)
+            if appearence == 0:
+# if self was not already added, then add it    to     the   superposition
+                nwlngt  = self.glngt()  + 1
+                nwh3.append(other)
+                return mh3(nwlngt, *nwh3)
+            else:
+# if self is already added,  then just   return  the  total  superposition
+                nwlngt  = self.glngt()
+                return mh3(nwlngt, *nwh3)
+    def __radd__(self, other):
+        if isinstance(other, h3):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, mh3):
+            return self + (-1 * other)
+        elif isinstance(other, h3):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, mh3):
+            return other + (-1 * self)
+        elif isinstance(other, h3):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+# multiply   a   mh2-object       state       with       a       number
+    def __mul__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwh3s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1     = other * tnsor.ghdrn1()
+                nhdrn_pair = nhdrn1 * tnsor.ghdrn2()
+                nwh3s.append(h3(nhdrn_pair, tnsor.ghdrn3()))
+            return mh3(self.sts_n, *nwh3s)
+    def __rmul__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            return self * other
+        else:
+            raise TypeError(f"wrong multiplication with multihadron state")
+# divide    an    mhdrn-object       state       with       a       number
+    def __truediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            nwh3s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1     = tnsor.ghdrn1() / other
+                nhdrn_pair = nhdrn1 * tnsor.ghdrn2()
+                nwh3s.append(h3(nhdrn_pair, tnsor.ghdrn3()))
+            return mh3(self.sts_n, *nwh3s)
+    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
+            return self / other
+        else:
+            raise TypeError(f"wrong division with multihadron state")
