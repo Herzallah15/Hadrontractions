@@ -1009,7 +1009,8 @@ class OpTimeSlice:
         return stntme
     def organizeQ(self, grassmann = None):
 # in this methods we rewrite the hadrons in  stntme  in  terms  of  quarks
-        quarks_on_time = {}
+        quarks_on_time   = {}
+        number_of_quarks = []
         sp0 = self.organizeH(grassmann)
 # that lives in  a   specific    time   slice,  i.e. an OpTimeSlice-object
 # in sp0 we have the map of      hadrons,       where       each       key  
@@ -1024,14 +1025,20 @@ class OpTimeSlice:
             quarks_on_time[vp0] = line_of_quarks
 # quarks_on_time[vp0] corresponds to the hadrons   in   superposition-term
 # of number "vp0"     written     in     terms     of     their     quarks
-        return quarks_on_time
+            number_of_quarks.append(line_of_quarks[-1].gnmbr())
+        for nr1 in number_of_quarks:
+            for nr2 in number_of_quarks:
+                if nr1 != nr2:
+                    raise TypeError(f"Error: You have a superposition of quarks with different number of quarks in each term")
+        return [quarks_on_time, number_of_quarks[0]]
 # at the end we obtain a map of a superposition of quarks, which  will  be
 # later contracted with each others/other sets of hadrons on  time  slices
     def organizeq_qb(self, grassmann = None):
 # the next step is   naturally  to organize the quarks in "quarks_on_time"
 # according to their flavor and wheather they are in bar  or  not  in  bar
 # this is taken care     of        in the        class        organizeq_qb
-        sp1 = self.organizeQ(grassmann)
+        sp1 = self.organizeQ(grassmann)[0]
+        nr_of_qrks = self.organizeQ(grassmann)[1]
         spf = {}
         counter = 0
 # at the end, the map spf contains all superpositions,  each superposition
@@ -1046,4 +1053,28 @@ class OpTimeSlice:
                 flavor[quark.gflvr()].append(quark)
             spf[counter] = flavor
             counter += 1
-        return spf
+        return [spf, nr_of_qrks]
+    def __mul__(self, other):
+        if isinstance(other, OpTimeSlice):
+            qrks_on_time1 = self.organizeq_qb()
+            nr            = self.organizeq_qb()[1]
+            qrks_on_time2 = other.organizeq_qb(nr)
+            return wicktract(qrks_on_time1, qrks_on_time2)
+    def __rmul__(self, other):
+        if isinstance(other, wicktract):
+            sp0 = other.gqrks_on_time()[-1]
+            qrks_on_time1 = other.gqrks_on_time()
+            nr  = sp0.organizeq_qb()[1]
+            qrks_on_time2 = self.organizeq_qb(nr)
+            qrks_on_time  = qrks_on_time1 + qrks_on_time2
+            return wicktract(*qrks_on_time)
+
+
+
+
+class wicktract:
+    def __init__(self, *qrks_on_time):
+        self.qrks_on_time = qrks_on_time
+    def gqrks_on_time(self):
+        return list(self.qrks_on_time)
+    
