@@ -74,6 +74,8 @@ class hdrn:
         return self.barness
     def gallprp(self):
         return [self.hdrn_t, self.mntm, list(self.qrks), self.barness]
+    def gAhdrn(self):
+        return [self]
 # The following  get-functions are   to obtain    the    above  properties
     def O(self, ffex = None):
 # function to generate a list of all    quarks     inside     the   hadron
@@ -432,6 +434,8 @@ class h2:
         return hdrn(self.ff1 * self.ff2, (self.hdrn1).ghdrn_t(), (self.hdrn1).gmntm(), *(self.hdrn1).gqrks(), barness = (self.hdrn1).gbarness())
     def ghdrn2(self):
         return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
+    def gAhdrn(self):
+        return [self.hdrn1, self.hdrn2]
     def __eq__(self, other):
         return isinstance(other, h2) and (self.ghdrn1() == other.ghdrn1()) and (self.ghdrn2() == other.ghdrn2())
     def __add__(self, other):
@@ -653,6 +657,8 @@ class h3:
         return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
     def ghdrn3(self):
         return hdrn(1, (self.hdrn3).ghdrn_t(), (self.hdrn3).gmntm(), *(self.hdrn3).gqrks(), barness = (self.hdrn3).gbarness())
+    def gAhdrn(self):
+        return [self.hdrn1, self.hdrn2, self.hdrn3]
     def __eq__(self, other):
         return isinstance(other, h3) and self.ghdrn1() == other.ghdrn1() and self.ghdrn2() == other.ghdrn2() and self.ghdrn3() == other.ghdrn3()
     def __add__(self, other):
@@ -858,7 +864,7 @@ def Nucleon(ispin, mntm):
     if ispin in state:
         return state[ispin]
     else:
-        raise TypeError(f"Error: First argument of nucleon must be the isospin and it mus be in 1 or -1")
+        raise TypeError(f"Error: First argument of nucleon must be the isospin and it mus be in 1/2 or -1/2")
 def Xi(ispin, mntm):
     state = {1: hdrn(1, 'xi+1/2', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(-1, 'xi-1/2', mntm, 's', 's', 'd', barness = fls)}
     if ispin in state:
@@ -869,3 +875,129 @@ def Lambda(mntm):
     return hdrn(1, 'lambda 0', mntm, 'u', 'd', 's', barness = fls)
 def Omega(mntm):
     return hdrn(1, 'omega 0', mntm, 's', 's', 's', barness = fls)
+
+
+
+################################################################################################
+################################################################################################
+################################################################################################
+######    now     we   define operators which  live in some specific   time     slices    ######
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+#0 ist source, 1 ist sink
+
+
+
+class qrk_ontime:
+# a class which takes hadrons and  associates  time  and  number  to  them
+# the time stands for sink, source or current, while the number stands for
+# their position in the contraction  list,  this  position  is  needed  to
+# sepcify    the     sign      coming      from the      Grassmann-Algebra
+    def __init__(self, tm, number, quark):
+        self.tm     = tm
+        self.number = number
+        self.quark  = quark
+    def gtm(self):
+        return self.tm
+    def gnumber(self):
+        return self.number
+    def gquark(self):
+        return self.quark
+    def gff(self):
+        return (self.gquark()).gff()
+    def ghdrn_t(self):
+        return (self.gquark()).ghdrn_t()
+    def gmntm(self):
+        return (self.gquark()).gmntm()
+    def gflvr(self):
+        return (self.gquark()).gflvr()
+    def gqrk_hdrn_p(self):
+        return (self.gquark()).gqrk_hdrn_p()
+
+
+class hdrn_ontime:
+# a class which takes hadrons and  associates  time  and  number  to  them
+# the time stands for sink, source or current, while the number stands for
+# their position in the contraction  list,  this  position  is  needed  to
+# sepcify    the     sign      coming      from the      Grassmann-Algebra
+    def __init__(self, tm, number, hadron):
+        self.tm     = tm
+        self.number = number
+        self.hadron = hadron
+    def gtm(self):
+        return self.tm
+    def gnumber(self):
+        return self.number
+    def ghdrn(self):
+        return self.hdrn
+
+    def gqrks(self):
+        qrk_list = []
+        counter  = self.number
+        for quark in (self.hadron).O():
+            qrk_list.append(qrk_ontime(self.tm, counter, quark))
+            counter += 1
+        return qrk_list
+
+
+
+
+class OpTimeSlice:
+# a class which takes states of hadronsors and associate each hadron  with
+# the corresponding number and time. In case the     hadrons    are     in
+# superposition, it generates a list of each hadrons in each term  of  the
+# superposition. This is important step before performing the contractions
+    def __init__(self, tm, hdrn_state):
+        self.tm         = tm
+# superposition, it generates a list of each hadrons in each term  of  the
+# tm corresponds to the time, 0 for source, 1 for        sink and anything
+# for                         the                                current/s
+        self.hdrn_state = hdrn_state
+# hdrn_state  is   an  object  of  the  type hdrn/mhdrn/h2/mh2/h3  or  mh3
+    def organizeH(self):
+        stntme = {}
+# stntme will be of the form {0: [hdrn, hdrn,..], 1:[hdrn, hdrn, ..], ...}
+# the numbers correspond to  the  numbering  in  the  superposition,  e.g.
+# if we    have      n*pi   +  xi*pi,  stntme  = {0: [n, pi], 1: [xi, pi]}
+        if isinstance(self.hdrn_state, (hdrn, h2, h3)):
+            statstic_hadrons = (self.hdrn_state).gAhdrn()
+# A list containing either one hadron, or two hadrons,  or  three  hadrons
+            nwhdrns = []
+            counter = 0
+            for hadron in statstic_hadrons:
+                nwhdrns.append(hdrn_ontime(self.tm, counter, hadron))
+                counter += 1
+            stntme[0] = nwhdrns
+        elif isinstance(self.hdrn_state, (mhdrn, mh2, mh3)):
+            counter = 0
+            superposition = (self.hdrn_state).gAhdrn()
+            sprpstncntr = 0
+# A list containing all   hdrn/h2 or h3   objects   of the   superposition
+            for st in superposition:
+# A list containing either one hadron, or two hadrons,  or  three  hadrons
+                statstic_hadrons = st.gAhdrn()
+                nwhdrns = []
+                counter = 0
+                for hadron in statstic_hadrons:
+                    nwhdrns.append(hdrn_ontime(self.tm, counter, hadron))
+                    counter += 1
+                stntme[sprpstncntr] = nwhdrns
+                sprpstncntr += 1
+        else:
+            raise TypeError(f"Undefined type of states")
+        return stntme
+    def organizeQ(self):
+        quarks_on_time = {}
+        sp0 = self.organizeH()
+        for vp0 in sp0:
+            line_of_hadrons = sp0[vp0]
+            line_of_quarks0 = []
+            for hadron in line_of_hadrons:
+                line_of_quarks0.append(hadron.gqrks())
+            line_of_quarks = [obj for sublist in line_of_quarks0 for obj in sublist]
+            quarks_on_time[vp0] = line_of_quarks
+        return quarks_on_time
