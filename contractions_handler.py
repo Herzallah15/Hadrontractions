@@ -893,18 +893,20 @@ def Omega(mntm):
 
 
 class qrk_ontime:
-# a class which takes hadrons and  associates  time  and  number  to  them
-# the time stands for sink, source or current, while the number stands for
+# a class which takes quarks  and  associates  time  and  number  to  them
+# by time is meant  sink, source or current/s, while the number stands for
 # their position in the contraction  list,  this  position  is  needed  to
 # sepcify    the     sign      coming      from the      Grassmann-Algebra
-    def __init__(self, tm, number, quark):
-        self.tm     = tm
-        self.number = number
-        self.quark  = quark
+    def __init__(self, tm, nmbr, quark):
+        self.tm    = tm
+        self.nmbr  = nmbr
+        self.quark = quark
+# tm represents the time, nmbr for the  position  in  the  final  operator
+# quark is a qrk-typed object, from which many  properties  are  extracted
     def gtm(self):
         return self.tm
-    def gnumber(self):
-        return self.number
+    def gnmbr(self):
+        return self.nmbr
     def gquark(self):
         return self.quark
     def gff(self):
@@ -920,24 +922,26 @@ class qrk_ontime:
 
 
 class hdrn_ontime:
-# a class which takes hadrons and  associates  time  and  number  to  them
-# the time stands for sink, source or current, while the number stands for
+# a class which takes hadrons and  associates  time  and  nmbr    to  them
+# the time stands for sink, source or current, while the nmbr   stands for
 # their position in the contraction  list,  this  position  is  needed  to
 # sepcify    the     sign      coming      from the      Grassmann-Algebra
-    def __init__(self, tm, number, hadron):
+    def __init__(self, tm, nmbr, hadron):
         self.tm     = tm
-        self.number = number
+        self.nmbr = nmbr
         self.hadron = hadron
     def gtm(self):
         return self.tm
-    def gnumber(self):
-        return self.number
+    def gnmbr(self):
+        return self.nmbr
     def ghdrn(self):
         return self.hdrn
 
     def gqrks(self):
+# this generates the version    of     the     quarks    within the hadron
+# that        exists           on          the          time         slice
         qrk_list = []
-        counter  = self.number
+        counter  = self.nmbr
         for quark in (self.hadron).O():
             qrk_list.append(qrk_ontime(self.tm, counter, quark))
             counter += 1
@@ -958,8 +962,13 @@ class OpTimeSlice:
 # for                         the                                current/s
         self.hdrn_state = hdrn_state
 # hdrn_state  is   an  object  of  the  type hdrn/mhdrn/h2/mh2/h3  or  mh3
-    def organizeH(self):
+
+# hdrn_state  is   an  object  of  the  type hdrn/mhdrn/h2/mh2/h3  or  mh3
+    def organizeH(self, grassmann = None):
+# grassmann is    a  number which is needed to give the quarks the correct
+# order to obtain a correct sign coming from   the   grassmann   variables
         stntme = {}
+# stntme means a  hadronic  state on   a given   time, i.e.  state_on_time
 # stntme will be of the form {0: [hdrn, hdrn,..], 1:[hdrn, hdrn, ..], ...}
 # the numbers correspond to  the  numbering  in  the  superposition,  e.g.
 # if we    have      n*pi   +  xi*pi,  stntme  = {0: [n, pi], 1: [xi, pi]}
@@ -967,49 +976,73 @@ class OpTimeSlice:
             statstic_hadrons = (self.hdrn_state).gAhdrn()
 # A list containing either one hadron, or two hadrons,  or  three  hadrons
             nwhdrns = []
+# newhadrons=nwhdrns is a list of hadrons existing within time  and number
             counter = 0
+# counter is needed to give the number of the hadron to determine the sign
+# of each diagram due to   the   grassmann   behavior   of   the    quarks
             for hadron in statstic_hadrons:
                 nwhdrns.append(hdrn_ontime(self.tm, counter, hadron))
                 counter += 1
             stntme[0] = nwhdrns
         elif isinstance(self.hdrn_state, (mhdrn, mh2, mh3)):
-            counter = 0
             superposition = (self.hdrn_state).gAhdrn()
-            sprpstncntr = 0
 # A list containing all   hdrn/h2 or h3   objects   of the   superposition
+            sprpstncntr = 0
+# at the end, sprpstncntr denotes the numbe r of  superpositions  we  have 
             for st in superposition:
-# A list containing either one hadron, or two hadrons,  or  three  hadrons
                 statstic_hadrons = st.gAhdrn()
+# st.gAhdrn() is a list containing either 1 hadron, 2 hadrons  or 3 hadrons
                 nwhdrns = []
                 counter = 0
                 for hadron in statstic_hadrons:
-                    nwhdrns.append(hdrn_ontime(self.tm, counter, hadron))
+# we take now each hadron of the type hdrn and make out  of  it  a  hadron
+# that lives in  a   specific    time   slice,  i.e. an OpTimeSlice-object
+                    if grassmann == None:
+                        nwhdrns.append(hdrn_ontime(self.tm, counter , hadron))
+                    else:
+                        nwhdrns.append(hdrn_ontime(self.tm, counter + grassmann, hadron))
                     counter += 1
                 stntme[sprpstncntr] = nwhdrns
                 sprpstncntr += 1
         else:
             raise TypeError(f"Undefined type of states")
         return stntme
-    def organizeQ(self):
+    def organizeQ(self, grassmann = None):
+# in this methods we rewrite the hadrons in  stntme  in  terms  of  quarks
         quarks_on_time = {}
-        sp0 = self.organizeH()
+        sp0 = self.organizeH(grassmann)
+# that lives in  a   specific    time   slice,  i.e. an OpTimeSlice-object
+# in sp0 we have the map of      hadrons,       where       each       key  
+# corresponds            to    a  superposition, i.e. to a line of hadrons
         for vp0 in sp0:
             line_of_hadrons = sp0[vp0]
+# each term in line_of_hadrons corresponds to a hadron, i.e. a hdrn-object
             line_of_quarks0 = []
             for hadron in line_of_hadrons:
                 line_of_quarks0.append(hadron.gqrks())
             line_of_quarks = [obj for sublist in line_of_quarks0 for obj in sublist]
             quarks_on_time[vp0] = line_of_quarks
+# quarks_on_time[vp0] corresponds to the hadrons   in   superposition-term
+# of number "vp0"     written     in     terms     of     their     quarks
         return quarks_on_time
-    def organizeq_qb(self):
-        sp1 = self.organizeQ()
+# at the end we obtain a map of a superposition of quarks, which  will  be
+# later contracted with each others/other sets of hadrons on  time  slices
+    def organizeq_qb(self, grassmann = None):
+# the next step is   naturally  to organize the quarks in "quarks_on_time"
+# according to their flavor and wheather they are in bar  or  not  in  bar
+# this is taken care     of        in the        class        organizeq_qb
+        sp1 = self.organizeQ(grassmann)
         spf = {}
         counter = 0
+# at the end, the map spf contains all superpositions,  each superposition
+# is splitted into a map corresponding  to  the  flavor  structure  of  it
         for line_of_quarks in sp1:
             flavor = {}
             for quark in sp1[line_of_quarks]:
+# this loop is to extract the existing flavors in each line   of    quarks
                 flavor[quark.gflvr()] = []
             for quark in sp1[line_of_quarks]:
+# now we insert into each existing flavor all quarks corresponding  to  it
                 flavor[quark.gflvr()].append(quark)
             spf[counter] = flavor
             counter += 1
