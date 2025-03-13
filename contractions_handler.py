@@ -1001,3 +1001,16 @@ class OpTimeSlice:
             line_of_quarks = [obj for sublist in line_of_quarks0 for obj in sublist]
             quarks_on_time[vp0] = line_of_quarks
         return quarks_on_time
+    def organizeq_qb(self):
+        sp1 = self.organizeQ()
+        spf = {}
+        counter = 0
+        for line_of_quarks in sp1:
+            flavor = {}
+            for quark in sp1[line_of_quarks]:
+                flavor[quark.gflvr()] = []
+            for quark in sp1[line_of_quarks]:
+                flavor[quark.gflvr()].append(quark)
+            spf[counter] = flavor
+            counter += 1
+        return spf
