@@ -823,3 +823,49 @@ class mh3:
             return self / other
         else:
             raise TypeError(f"wrong division with multihadron state")
+
+
+
+
+
+################################################################################################
+################################################################################################
+################################################################################################
+###### Now    we  use the above classes to define some of the common  hadorn    operators ######
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+################################################################################################
+fls = False
+def Delta(ispin, mntm):
+    state = {3/2: hdrn(1, 'Delta+3/2', mntm, 'u', 'u', 'u', barness = fls), 1/2:  hdrn(3**(1/2), 'Delta+1/2', mntm, 'u', 'u', 'd', barness = fls),
+           -1/2:  hdrn(3**(1/2), 'Delta-1/2', mntm, 'u', 'd', 'd', barness = fls),-3/2: hdrn(1, 'Delta-3/2', mntm, 'd', 'd', 'd', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of delta must be the isospin and it mus be in 3/2, 1/2, -1/2 or -3/2")
+def Sigma(ispin, mntm):
+    state = {1: hdrn(1, 'Sigma+1', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma 0', mntm, 'u', 'd', 's', barness = fls),
+           -1:  hdrn(1, 'Sigma-1', mntm, 'd', 'd', 'd', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of sigma must be the isospin and it mus be in 1, 0 or -1")
+def Nucleon(ispin, mntm):
+    state = {1/2: hdrn(1, 'nucleon+1', mntm, 'u', 'u', 'd', barness = fls), -1/2:  hdrn(-1, 'nucleon-1', mntm, 'd', 'd', 'u', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of nucleon must be the isospin and it mus be in 1 or -1")
+def Xi(ispin, mntm):
+    state = {1: hdrn(1, 'xi+1/2', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(-1, 'xi-1/2', mntm, 's', 's', 'd', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of xi must be the isospin and it mus be in 1/2 or -1/2")
+def Lambda(mntm):
+    return hdrn(1, 'lambda 0', mntm, 'u', 'd', 's', barness = fls)
+def Omega(mntm):
+    return hdrn(1, 'omega 0', mntm, 's', 's', 's', barness = fls)
