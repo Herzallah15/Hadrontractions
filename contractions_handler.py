@@ -1187,7 +1187,7 @@ class wicktract:
             for flvr in sp0[i]:
                 if to_break:
                     break
-# if the line was already deleted, then move    to    the    next    line
+# if the line was already deleted, then move to     the     next     line
                 if flvr[-1] == 'B':
 # if flavor is a bar, look and the unbared quarks and see if  they  exist
                     if flvr[0] not in sp0[i]:
