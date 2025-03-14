@@ -1122,7 +1122,7 @@ def maps_lines_multiplier(map1, map2):
             fnl_mp[counter] = quark_lines_multiplier(map1[nmbr1], map2[nmbr2])
             counter += 1
     return fnl_mp
-        
+
 class wicktract:
     def __init__(self, *qrks_on_time):
 # now       we          forward           nr              to         other
@@ -1154,7 +1154,7 @@ class wicktract:
             list_of_maps.append(map_number[0])
         return list_of_maps
 
-    def final_super_position_of_maps(self):
+    def super_position_of_maps(self):
         sp0   = self.extract_maps()
         karl  = len(sp0)
         if karl == 2:
@@ -1177,3 +1177,41 @@ class wicktract:
             return maps_lines_multiplier(flmap, sp0[4])
         else:
             raise TypeError("Error: Current version handels only up to five operators living in different time slices")
+
+    def final_super_position_of_maps(self):
+# filter now the list, to see if the result might be zero or not, in case
+# not enough quarks   can     be      contracted   with    each    others
+        sp0 = self.super_position_of_maps()
+        for i in list(sp0):
+            to_break = False
+            for flvr in sp0[i]:
+                if to_break:
+                    break
+# if the line was already deleted, then move    to    the    next    line
+                if flvr[-1] == 'B':
+# if flavor is a bar, look and the unbared quarks and see if  they  exist
+                    if flvr[0] not in sp0[i]:
+# if they do not exist, delete then the quark  line,  since  it  vanishes
+                        del sp0[i]
+                        to_break = True
+                        continue
+                    else:
+# if they exist, check if the quarks number in bar and unbared quarks are
+# equal to   each  others, if    not, delete        the        quark line
+                        if len(sp0[i][flvr[0]]) != len(sp0[i][flvr]):
+                            del sp0[i]
+                            to_break = True
+                            continue
+                else:
+                    nflvr = flvr + 'B'
+                    if nflvr not in sp0[i]:
+                        del sp0[i]
+                        to_break = True
+                        continue
+                    else:
+                        if len(sp0[i][flvr]) != len(sp0[i][nflvr]):
+                            del sp0[i]
+                            to_break = True
+                            continue
+# now sp0 contain only quarks which can be contracted with  each  others!
+        return sp0
