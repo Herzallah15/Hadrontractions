@@ -1054,27 +1054,126 @@ class OpTimeSlice:
             spf[counter] = flavor
             counter += 1
         return [spf, nr_of_qrks]
+# now we give a list of containing the map spf and the  number  of  quarks
+# nr_of_qrks is needed to give the correct ordering of quarks in the total
+# operator, whose quarks are to be contracted     with     each     others
     def __mul__(self, other):
+# define a product between operators living on time slices. This is needed
+# since the operator which we want to contract is made  out  of  operators
+# living on sink, source and/or in currents. That is we need a  symstamtic
+# product rule between these operators on time. What is important here  is
+# the ordering, the number grassmann must always be correctly obtained and
+# forwarded. This        is         done          as              follows:
         if isinstance(other, OpTimeSlice):
+# self * other-> number of quarks from self must  be  forwarded  to  other
             qrks_on_time1 = self.organizeq_qb()
+# qrks_on_time1 = [map of organized flavors, number of existing quarks nr]
             nr            = self.organizeq_qb()[1]
+# now       we          forward           nr              to         other
             qrks_on_time2 = other.organizeq_qb(nr)
             return wicktract(qrks_on_time1, qrks_on_time2)
+# In general, two hadron states living in time   will   always  produce  a
+# wicktract-type object. In case we have three states multiplied, or  more
+# O1 * O2 * O3 * O4 * ... = wicktract(O1, O2) * O3 * O4 = wicktract(O1,..)
     def __rmul__(self, other):
         if isinstance(other, wicktract):
             sp0 = other.gqrks_on_time()[-1]
+            nr  = sp0[1]
+# sp0 is the last set in wicktract containing the map and length of quarks
             qrks_on_time1 = other.gqrks_on_time()
-            nr  = sp0.organizeq_qb()[1]
+# qrks_on_time1       is       the    total   list  of  maps  and  lengths
             qrks_on_time2 = self.organizeq_qb(nr)
+# qrks_on_time2 is the list of map and length of the  self  but  with  the
+# grassmann length nr    needed    to  give the quarks in correct ordering
             qrks_on_time  = qrks_on_time1 + qrks_on_time2
+# qrks_on_time  is    the    new    input    of    the    wicktract-object
             return wicktract(*qrks_on_time)
+        else:
+            raise TypeError(f"Error: Undefined product with quarks living in time!")
 
 
 
+def quark_lines_multiplier(line1, line2):
+# line1 and line2 are   quark   lines  (from above)  that  are  multiplied
+# with                           each                               others
+# i.e. line1 is of the form {'flavor_1':[quarks], 'flavor_2':[quarks],...}
+    multiplied_quark_line = {}
 
+    for flavor1 in line1:
+        if flavor1 in line2:
+            multiplied_quark_line[flavor1] = line1[flavor1] + line2[flavor1]
+        else:
+            multiplied_quark_line[flavor1] = line1[flavor1]
+    for flavor2 in line2:
+        if flavor2 not in multiplied_quark_line:
+             multiplied_quark_line[flavor2] = line2[flavor2]
+    return multiplied_quark_line
+
+def maps_lines_multiplier(map1, map2):
+# map1 and map2 are maps containing quark lines (from above) i.e. mapi is
+# of the form {0: 'flavor_1':[quarks], 'flavor_2':[quarks],...          ,
+#             1: 'flavor_3':[quarks], 'flavor_4':[quarks],...           ,
+#                                                              .........}
+    fnl_mp = {}
+    multiplied_quark_line = {}
+    counter   = 0
+    for nmbr1 in map1:
+        for nmbr2 in map2:
+            fnl_mp[counter] = quark_lines_multiplier(map1[nmbr1], map2[nmbr2])
+            counter += 1
+    return fnl_mp
+        
 class wicktract:
     def __init__(self, *qrks_on_time):
+# now       we          forward           nr              to         other
+# as explained above, qrks_on_time = [flavor map, length of the quarks]
         self.qrks_on_time = qrks_on_time
     def gqrks_on_time(self):
         return list(self.qrks_on_time)
-    
+    def __mul__(self, other):
+# qrks_on_time  is    the    new    input    of    the    wicktract-object
+# as explained above, a wicktract-object can appear only on  the left-hand
+# side of a product, so we will not need  a      def __rmul__(self, other)
+        if isinstance(other, OpTimeSlice):
+            sp0 = self.gqrks_on_time()[-1]
+            nr  = sp0[1]
+# sp0 is the last set in wicktract containing the map and length of quarks
+            qrks_on_time1 = self.gqrks_on_time()
+# qrks_on_time1       is       the    total   list  of  maps  and  lengths
+            qrks_on_time2 = other.organizeq_qb(nr)
+# qrks_on_time2 is the list of map and length of the  self  but  with  the
+# grassmann length nr    needed    to  give the quarks in correct ordering
+            qrks_on_time  = qrks_on_time1 + qrks_on_time2
+# qrks_on_time  is    the    new    input    of    the    wicktract-object
+            return wicktract(*qrks_on_time)
+        else:
+            raise TypeError(f"Error: Undefined product with quarks living in time!")
+    def extract_maps(self):
+        list_of_maps = []
+        for map_number in self.gqrks_on_time():
+            list_of_maps.append(map_number[0])
+        return list_of_maps
+
+    def final_super_position_of_maps(self):
+        sp0   = self.extract_maps()
+        karl  = len(sp0)
+        if karl == 2:
+            return maps_lines_multiplier(sp0[0], sp0[1])
+        elif karl == 3:
+# multiply              the           first            two           maps:
+            frstwmps = maps_lines_multiplier(sp0[0], sp0[1])
+# multiply             the        first      two  maps with the last  one:
+            return maps_lines_multiplier(frstwmps, sp0[2])
+        elif karl == 4:
+# multiply the first two and the last   two   maps   with   each   others:
+            frstwmps = maps_lines_multiplier(sp0[0], sp0[1])
+            lstwmps = maps_lines_multiplier(sp0[2], sp0[3])
+            return maps_lines_multiplier(frstwmps,lstwmps)
+        elif karl == 5:
+# multiply the first two and the last   two   maps   with   each   others:
+            frstwmps = maps_lines_multiplier(sp0[0], sp0[1])
+            nxtwmps = maps_lines_multiplier(sp0[2], sp0[3])
+            flmap = maps_lines_multiplier(frstwmps,nxtwmps)
+            return maps_lines_multiplier(flmap, sp0[4])
+        else:
+            raise TypeError("Error: Current version handels only up to five operators living in different time slices")
