@@ -875,6 +875,13 @@ def Lambda(mntm):
     return hdrn(1, 'lambda 0', mntm, 'u', 'd', 's', barness = fls)
 def Omega(mntm):
     return hdrn(1, 'omega 0', mntm, 's', 's', 's', barness = fls)
+def Kaon(ispin, mntm):
+    state = {'+': hdrn(1, 'K+', mntm, 'u', 'sB', barness = fls), 0:  hdrn(1, 'K0', mntm, 'd', 'sB', barness = fls)
+            , '-':  hdrn(-1, 'K-', mntm, 'uB', 's', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of kaon must be the its type, i.e. +, - or 0 ")
 
 
 
@@ -919,6 +926,191 @@ class qrk_ontime:
         return (self.gquark()).gflvr()
     def gqrk_hdrn_p(self):
         return (self.gquark()).gqrk_hdrn_p()
+    def gallprp(self):
+        return list(self.gtm(), self.gnmbr(), self.gquark(), self.gff(), self.ghdrn_t(), self.gmntm(), self.gflvr(), self.gqrk_hdrn_p())
+    def __eq__(self, other):
+        return isinstance(other, qrk_ontime) and (self.gallprp() == other.gallprp)
+
+
+class prpgtr:
+# a class which takes hadrons and  associates  time  and  nmbr    to  them
+# a class to store the contracted quark    pair    into    a    propagator
+    def __init__(self, quark1, quark2):
+        self.quark1 = quark1
+        self.quark2 = quark2
+    def gqrk1(self):
+        return self.quark1
+    def gqrk2(self):
+        return self.quark2
+    def gbar(self):
+        if (self.quark1).gflvr()[-1] == 'B':
+            return self.quark1
+        else:
+            return self.quark2
+    def gnbar(self):
+        if (self.quark1).gflvr()[-1] != 'B':
+            return self.quark1
+        else:
+            return self.quark2
+    def numbering(self):
+        return [self.gnbar().gnmbr(), self.gbar().gnmbr()]
+    def __mul__(self, other):
+        if isinstance(other, prpgtr):
+            return dgrm(self, other)
+        elif isinstance(other, dgrm):
+            nwprpgtrs = other.gpropagators() + [self]
+            return dgrm(*nwprpgtrs)
+    def __rmul__(self, other):
+        if isinstance(other, dgrm):
+            return self * other
+        else:
+            raise TypeError(f"Error: Undefined multiplication with a propagator")
+    def __eq__(self, other):
+        if isinstance(other, prpgtr):
+            return (self.gqrk1() == other.gqrk1()) or (self.gqrk1() == other.gqrk2()) or (self.gqrk2() == other.gqrk1()) or (self.gqrk2() == other.gqrk2())
+        else:
+            return False
+#Mach dgrm vollständig
+class dgrm:
+    def __init__(self, *prpgtrs):
+        self.prpgtrs = prpgtrs
+    def gpropagators(self):
+        return list(self.prpgtrs)
+    # mehr funktionen um Informationen rauszuholen
+    def __mul__(self, other):
+        if isinstance(other, dgrm):
+            nwprpgtrs = self.gpropagators() + other.gpropagators()
+            return dgrm(*nwprpgtrs)
+        elif isinstance(other, prpgtr):
+            nwprpgtrs = self.gpropagators() + [other]
+            return dgrm(*nwprpgtrs)
+    def __rmul__(self, other):
+        if isinstance(other, prpgtr):
+            return self * other
+        else:
+            raise TypeError(f"Error: Undefined multiplication with a diagram")
+    def __add__(self, other):
+        if isinstance(other, int) and other == 0:
+            return self
+        elif isinstance(other, dgrm):
+            return dgrm_container(self, other)
+        elif isinstance(other, dgrm_container):
+            ndgrms = other.gdgrms() + [self]
+            return dgrm_container(*ndgrms)
+    def __radd__(self, other):
+        if isinstance(other, int) and other == 0:
+            return self
+        elif isinstance(other, dgrm):
+            return self + other
+        elif isinstance(other, dgrm_container):
+            return self + other
+        else:
+            raise TypeError("Undefined addition +operator")
+    
+
+class dgrm_container:
+    def __init__(self, *dgrms):
+        self.dgrms = dgrms
+    def gdgrms(self):
+        return list(self.dgrms)
+    def __add__(self, other):
+        if isinstance(other, dgrm_container):
+            ndgrms = self.gdgrms() + other.gdgrms()
+            return dgrm_container(*ndgrms)
+        elif isinstance(other, dgrm):
+            ndgrms = self.gdgrms() + [self]
+            return dgrm_container(*ndgrms)
+    def __radd__(self, other):
+        if isinstance(other, dgrm):
+            return self + other
+        else:
+            raise TypeError("Undefined addition +operator")
+
+def creatograms(quarkline):
+# creatogram takes quark line of the form {flvr:[],..} and uses contractor
+# to generate all propagators for a each flavor. At the end the result  is
+# a   superposition  of  all  propagators   multiplied  with  each  others
+    def contractor(list1, list2):
+# one list of list1, list2 contains some specific quark type and the other
+# list contains the the same quark type but in bar, both  lists  have  the
+# same                                                              length
+# "contractor" creates all possible propagators from   these    two  lists
+        contracted_list = []
+        for quark1 in list1:
+            for quark2 in list2:
+                contracted_list.append(prpgtr(quark1, quark2))
+# now in contracted_list we have all obtions of propagators, this now must
+# be filtered to propagators that appear in the same term and those  which
+# do not    appear     in         the          same        term     (line)
+        final_contracted_map = {}
+        for i, propagator1 in enumerate(contracted_list):
+            final_contracted_map[i] = [propagator1]
+            for j, propagator2 in enumerate(contracted_list):
+                if (i != j) and (j not in final_contracted_map) and (propagator1 != propagator2):
+                    final_contracted_map[i].append(propagator2)
+# at the end final_contracted_map contains only unique lines,     in which
+# each           quark           appears           exactly           once!
+        return final_contracted_map
+# to summarize: contractor takes two sets of quark and quarkB, it  creates
+# out of them a map of superposition, each term contains propagator   line
+    def propagator_two_maps_multiplier(map1, map2):
+# the output of this function contains only unique lines of    propagators
+# that stand to       each         others         in         superposition
+        final_map = {}
+        counter = 0
+        for i in range(len(map1)):
+            for j in range(len(map2))
+            final_map[counter] = map1[i] + map2[j]
+            counter += 1
+        return final_map
+    flavorlist   = []
+# a list which tells how many lists of propagators we are  going  to  have
+    sets_of_prps = {}
+# a map containing all sets of propagators according  to    the     flavor
+    for flavor in quarkline:
+        if flavor[-1] != 'B':
+            flavorlist.append(flavor)
+    for flavor in flavorlist:
+        flavorB = flavor + 'B'
+        sets_of_prps[flavor] = contractor(quarkline[flavor], quarkline[flavorB])
+# at the end final_contracted_map contains only unique lines,     in which
+# at the end sets_of_prps[flavor] contains a map of propagators multiplied
+# each line in this map contains propagators that are multiplied with each
+# others and the lines all are in superpositions,i.e. at the           end
+# different flavors must be multiplied      with        each        others
+    if len(flavorlist) == 1:
+        flvr1 = flavorlist[0]
+        generate_diagram = sets_of_prps[flavor1][0]
+        for diagram_part in sets_of_prps[flavor1][1:]:
+            generate_diagram += diagram_part
+        return diagram
+    elif len(flavorlist) == 2:
+        flvr1 = flavorlist[0]
+        flvr2 = flavorlist[1]
+        sp1 = propagator_two_maps_multiplier(sets_of_prps[flvr1], sets_of_prps[flvr2])
+        for i in sp1:
+            
+        #now_sum_all_diagrams_to_each_others!
+    elif len(flavorlist) == 3:
+        flvr1 = flavorlist[0]
+        flvr2 = flavorlist[1]
+        sp1 = propagator_two_maps_multiplier(sets_of_prps[flvr1], sets_of_prps[flvr2])
+        flvr3 = flavorlist[2]
+        sp2 = propagator_two_maps_multiplier(sp1, sets_of_prps[flvr3])
+        #now_sum_all_diagrams_to_each_others!
+    elif len(flavorlist) == 4:
+        flvr1 = flavorlist[0]
+        flvr2 = flavorlist[1]
+        sp1 = propagator_two_maps_multiplier(sets_of_prps[flvr1], sets_of_prps[flvr2])
+        flvr3 = flavorlist[2]
+        flvr4 = flavorlist[3]
+        sp2 = propagator_two_maps_multiplier(sets_of_prps[flvr3], sets_of_prps[flvr4])
+        sp3 = propagator_two_maps_multiplier(sp1, sp2)
+        #now_sum_all_diagrams_to_each_others!
+    else:
+        print("Ask Herz to update the wicktract-code")
+        print("to involve more that 4 different flavors at the same time!")
+        raise TypeError("Error!")
 
 
 class hdrn_ontime:
@@ -1215,3 +1407,5 @@ class wicktract:
                             continue
 # now sp0 contain only quarks which can be contracted with  each  others!
         return sp0
+    def Laudtracto(self):
+        sp1 = self.final_super_position_of_maps()
