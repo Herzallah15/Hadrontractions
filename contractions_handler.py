@@ -927,21 +927,47 @@ def Kaon(ispin, mntm1 = None):
 #0 ist source, 1 ist sink
 
 #Go_Through_All_Again and perform Simplification for a diagram_container!
+#Make add more consistent
+#Generate plots
+
 
 class dgrm_container:
     def __init__(self, *dgrms):
         self.dgrms = dgrms
     def gdgrms(self):
-        return list(self.dgrms)
+        sp1      = list(self.dgrms)
+        seen     = set()
+        nwdgrms  = []
+        for i1, diagram1 in enumerate(sp1):
+            if i1 in seen:
+                continue
+            for i2, diagram2 in enumerate(sp1[i1+1:], start = i1+1):
+                if i2 in seen:
+                    continue
+                if diagram1 == diagram2:
+                    diagram1 = diagram1 + diagram2
+                    seen.add(i2)
+            nwdgrms.append(diagram1)
+        return nwdgrms
     def __add__(self, other):
         if isinstance(other, int) and other == 0:
             return self
         elif isinstance(other, dgrm_container):
-            ndgrms = self.gdgrms() + other.gdgrms()
+            ndgrms0 = self.gdgrms() + other.gdgrms()
+            ndgrms1 = dgrm_container(*ndgrms0)
+            ndgrms  = ndgrms1.gdgrms()
             return dgrm_container(*ndgrms)
         elif isinstance(other, dgrm):
-            ndgrms = self.gdgrms() + [self]
-            return dgrm_container(*ndgrms)
+            ndgrms  = []
+            counter = 0
+            for diagram in self.gdgrms():
+                if diagram == other:
+                    ndgrms = [self + diagram]
+                    counter += 1 
+                else:
+                    ndgrms.append(diagram)
+            if counter == 0:
+                return dgrm_container(*ndgrms)
     def __radd__(self, other):
         if isinstance(other, int) and other == 0:
             return self + other
@@ -974,15 +1000,13 @@ class prpgtr:
         return self.factor
     def numbering(self):
         return [self.gnbar().gnmbr(), self.gbar().gnmbr()]
-    def gff(self):
-        return self.gqrk1().gff() + self.gqrk2().gff()
     def __mul__(self, other):
         if isinstance(other, prpgtr):
             nff = self.gff() * other.gff()
             return dgrm(nff, self, other)
         elif isinstance(other, dgrm):
             nwprpgtrs = other.gpropagators() + [self]
-            nff = 1
+            nff = self.gff()
             for propagator in nwprpgtrs:
                 nff *= propagator.gff()
             return dgrm(nff, *nwprpgtrs)
@@ -998,7 +1022,7 @@ class prpgtr:
 
 def tl_ff_prp(*prpgtrs):
     nff = 1
-    for propagator in list(prpgtrs):
+    for propagator in prpgtrs:
         nff *= propagator.gff()
     return nff
 def einzigartige_prpgtrs(*prpgtrs):
@@ -1052,19 +1076,32 @@ class dgrm:
             q1 = propagator.gbar()
             q2 = propagator.gnbar()
             list_of_propagators.append([[q2.gtm(), q2.ghdrn_n(), q2.gqrk_hdrn_p()], [q1.gtm(), q1.ghdrn_n(), q1.gqrk_hdrn_p()]])
-        return list_of_propagators
+        return [self.gff(), list_of_propagators]
     def __add__(self, other):
         if isinstance(other, int) and other == 0:
             return self
         elif isinstance(other, dgrm):
             if self == other:
                 nff = self.gff() + other.gff()
-                return dgrm(nff, *self.gpropagators())
+                if nff == 0:
+                    return 0
+                else:
+                    return dgrm(nff, *self.gpropagators())
             else:
                 return dgrm_container(self, other)
         elif isinstance(other, dgrm_container):
-            ndgrms = other.gdgrms() + [self]
-            return dgrm_container(*ndgrms)
+            ndgrms  = []
+            counter = 0
+            for diagram in other.gdgrms():
+                if diagram == self:
+                    ndgrms = [self + diagram]
+                    counter += 1 
+                else:
+                    ndgrms.append(diagram)
+            if counter == 0:
+                return dgrm_container(*ndgrms)
+            else:
+                raise TypeError("Error: Failed to add a diagram to a set of diagrams")
     def __radd__(self, other):
         if isinstance(other, int) and other == 0:
             return self
@@ -1085,7 +1122,6 @@ class dgrm:
             return set(map(deep_tuple, prps_in_self)) == set(map(deep_tuple, prps_in_other))
         else:
             return False
-
 
 
 
