@@ -1,12 +1,14 @@
 from itertools import combinations
 class qrk:
 # a class to generate quarks that remember from  which  hadron  they   are
-    def __init__(self, ff, hdrn_t, mntm, flvr, qrk_hdrn_p):
+    def __init__(self, hadron, ff, flvr, qrk_hdrn_p):
+        self.hadron     = hadron
         self.ff         = ff
 # corresponds to the numerical factor, with which the hadron is multiplied
-        self.hdrn_t     = hdrn_t
+        self.hadron     = hadron
+        self.hdrn_t     = self.hadron.ghdrn_t()
 # corresponds  to   the  hadron   type,   in   which   the   quark   lives
-        self.mntm       = mntm
+        self.mntm       = self.hadron.gmntm()
 # corresponds       to      the      momentum      of      the      hadron
         self.flvr       = flvr
 # corresponds       to      the        flavor        of     the      quark
@@ -14,6 +16,8 @@ class qrk:
 # corresponds    to    the    quark    position    inside    the    hadron
 
 # The following four get-functions  are  to  obtain  the  above  properties
+    def ghadron():
+        return self.hadron
     def gff(self):
         return self.ff
     def ghdrn_t(self):
@@ -86,23 +90,20 @@ class hdrn:
 # like h2 and h3s. When  the  hdrn-type     object     is    called    via 
 # bar,     the     block     under  "if barness"         is      evaluated
 # otherwise, the block under "if not barness" will be executed accordingly
-        operator = []
+        operator     = []
+        nmrclfctr    = [1 for i in self.gqrks()]
+        if ffex == None:
+            nmrclfctr[0] = self.gff()
+        else:
+            nmrclfctr[0] = self.gff() * ffex
         if not self.barness:
             for i, qr in enumerate(self.qrks):
-                if ffex == None:
-                    operator.append(qrk(self.ff, self.hdrn_t, self.mntm, qr, i))
-                else:
-                    nwff = ffex * self.ff
-                    operator.append(qrk(nwff, self.hdrn_t, self.mntm, qr, i))
+                operator.append(qrk(self, nmrclfctr[i], qr, i))
             return operator
         elif self.barness:
             karm = len(self.qrks) - 1
             for i, qr in enumerate(self.qrks):
-                if ffex == None:
-                    operator.append(qrk(self.ff, self.hdrn_t, self.mntm, qr, karm - i))
-                else:
-                    nwff = ffex * self.ff
-                    operator.append(qrk(nwff, self.hdrn_t, self.mntm, qr, karm - i))
+                operator.append(qrk(self, nmrclfctr[i], qr, karm - i))
             return operator
         else:
             raise TypeError(f"Error in generating the list containing the flavor structure of the hadron")
@@ -1004,7 +1005,7 @@ class prpgtr:
     def __mul__(self, other):
         if isinstance(other, prpgtr):
             nff = self.gff() * other.gff()
-            return dgrm(nff, self, other)
+            return dgrm(nff, *(self, other))
         elif isinstance(other, dgrm):
             nwprpgtrs = other.gpropagators() + [self]
             nff = self.gff()
@@ -1021,11 +1022,30 @@ class prpgtr:
     def __eq__(self, other):
         return isinstance(other, prpgtr) and (other.gqrk1() == self.gqrk1()) and (other.gqrk1() == self.gqrk1())
 
+def sgn_dgrm(*prpgtrs):
+    permuted_elements = []
+    for propagator in prpgtrs:
+        if not isinstance(propagator, prpgtr):
+            raise TypeError("You are trying to calculate the grassmann sing for a non-propagator-typed object")
+        order    = propagator.numbering()
+        quark    = order[0]
+        quarkbar = order[1]
+        permuted_elements.append(quark)
+        permuted_elements.append(quarkbar)
+    inversions = 0
+    nF = len(permuted_elements)
+    for i in range(nF):
+        for j in range(i + 1, nF):
+            if permuted_elements[i] > permuted_elements[j]:
+                inversions += 1
+    sign = (-1) ** inversions
+    return sign
 def tl_ff_prp(*prpgtrs):
     nff = 1
     for propagator in prpgtrs:
         nff *= propagator.gff()
     return nff
+
 def einzigartige_prpgtrs(*prpgtrs):
     for propagator in prpgtrs:
         if not isinstance(propagator, prpgtr):
@@ -1043,13 +1063,14 @@ def einzigartige_prpgtrs(*prpgtrs):
 def deep_tuple(lst):
     return tuple(deep_tuple(item) if isinstance(item, list) else item for item in lst)
 
-
 class dgrm:
     def __init__(self, factor, *prpgtrs):
         self.prpgtrs = prpgtrs
         self.factor  = factor
     def gpropagators(self):
         return list(self.prpgtrs)
+    def gff(self):
+        return self.factor
     # mehr funktionen um Informationen rauszuholen
     def __mul__(self, other):
         if isinstance(other, dgrm):
@@ -1188,6 +1209,10 @@ def creatograms(quarkline):
         for diagram1 in sets_of_flvr[flvr1]:
             for diagram2 in sets_of_flvr[flvr2]:
                 final_diagram_list.append(diagram1 * diagram2)
+        for i, diagram in enumerate(final_diagram_list):
+            dgrmsing              = sgn_dgrm(*diagram.gpropagators())
+            nff                   = dgrmsing * diagram.gff()
+            final_diagram_list[i] = dgrm(nff, *diagram.gpropagators())
         for diagram in final_diagram_list:
             generate_diagrams += diagram
         return generate_diagrams
@@ -1200,6 +1225,10 @@ def creatograms(quarkline):
             for diagram2 in sets_of_flvr[flvr2]:
                 for diagram3 in sets_of_flvr[flvr3]:
                     final_diagram_list.append(diagram1 * diagram2 * diagram3)
+        for i, diagram in enumerate(final_diagram_list):
+            dgrmsing              = sgn_dgrm(diagram.gpropagators())
+            nff                   = dgrmsing * diagram.gff()
+            final_diagram_list[i] = dgrm(nff, *diagram.gpropagators())
         for diagram in final_diagram_list:
             generate_diagrams += diagram
         return generate_diagrams
@@ -1214,6 +1243,10 @@ def creatograms(quarkline):
                 for diagram3 in sets_of_flvr[flvr3]:
                     for diagram4 in sets_of_flvr[flvr4]:
                         final_diagram_list.append(diagram1 * diagram2 * diagram3 * diagram4)
+        for i, diagram in enumerate(final_diagram_list):
+            dgrmsing              = sgn_dgrm(diagram.gpropagators())#kommalhier
+            nff                   = dgrmsing * diagram.gff()
+            final_diagram_list[i] = dgrm(nff, *diagram.gpropagators())
         for diagram in final_diagram_list:
             generate_diagrams += diagram
         return generate_diagrams
@@ -1296,21 +1329,25 @@ class OpTimeSlice:
         for vp0 in sp0:
             line_of_hadrons = sp0[vp0]
 # each term in line_of_hadrons corresponds to a hadron, i.e. a hdrn-object
-            line_of_quarks0 = []
-            fnl_qrk_nmbr    = grassmann
+            line_of_quarks = []
             for hadron in line_of_hadrons:
 # we take each hadron in the line, we start with 0, its quarks will     be
 # numbered as q1, q2, q3-> 0 + 1, 0 +2, 0+3. For the next hadron we   need
 # to know   how    many    quarks     we     already     have      behind!
-                line_of_quarks0.append(hadron.gqrks(fnl_qrk_nmbr))
-                fnl_qrk_nmbr += hadron.gnqrks()
+                quarks = hadron.gqrks(grassmann + len(line_of_quarks))
+                line_of_quarks.extend(quarks)
 # we increase fnl_qrk_nmbr by the number of the quarks   aleady    behind!
-            line_of_quarks = [obj for sublist in line_of_quarks0 for obj in sublist]
 # make   a  list of the quarks and add it as a quark line to the final map
             quarks_on_time[vp0] = line_of_quarks
 # quarks_on_time[vp0] corresponds to the hadrons   in   superposition-term
 # of number "vp0"     written     in     terms     of     their     quarks
-            number_of_quarks.append(line_of_quarks[-1].gnmbr())
+            #print("len(line_of_quarks)= ", len(line_of_quarks))
+            #for line in quarks_on_time:
+            #    print("line = ", line)
+            #    print("The quarks are numbered as")
+            #    for quark in quarks_on_time[line]:
+            #        print(quark.gnmbr(), quark.gflvr())
+            number_of_quarks.append(len(line_of_quarks))
         for nr1 in number_of_quarks:
             for nr2 in number_of_quarks:
                 if nr1 != nr2:
@@ -1525,11 +1562,12 @@ class qrk_ontime:
 # their position in the contraction  list,  this  position  is  needed  to
 # sepcify    the     sign      coming      from the      Grassmann-Algebra
 # hdrn_n stands for the number    of    the    hadron    they    come from
-    def __init__(self, tm, hdrn_n, nmbr, quark):
-        self.tm     = tm
-        self.nmbr   = nmbr
-        self.quark  = quark
-        self.hdrn_n = hdrn_n
+    def __init__(self, hdrn_ontime, nmbr, quark):
+        self.hdrn_ontime = hdrn_ontime
+        self.tm          = self.hdrn_ontime.gtm()
+        self.nmbr        = nmbr
+        self.hdrn_n      = self.hdrn_ontime.gnmbr()
+        self.quark       = quark
 # tm represents the time, nmbr for the  position  in  the  final  operator
 # hdrn_n represents the number of the hadron   in    the    final   result
 # quark is a qrk-typed object, from which many  properties  are  extracted
@@ -1551,6 +1589,8 @@ class qrk_ontime:
         return (self.gquark()).gflvr()
     def gqrk_hdrn_p(self):
         return (self.gquark()).gqrk_hdrn_p()
+    def ghdrn_ontime(self):
+        return self.hdrn_ontime
     def gallprp(self):
         oldprp = [self.ghdrn_t(), self.gmntm(), self.gflvr(), self.gqrk_hdrn_p()]
         nwprp  = [self.gtm(), self.ghdrn_n(), self.gnmbr()]
@@ -1576,13 +1616,11 @@ class hdrn_ontime:
     def gnqrks(self):
 # this is needed to determine the correct sign coming from the   grassmann
         return len((self.hadron).O())
-    def gqrks(self, cntr):
+    def gqrks(self, counter):
 # this generates the version    of     the     quarks    within the hadron
 # that        exists           on          the          time     slice  tm
         qrk_list = []
-        counter  = self.nmbr
-        for quark in (self.hadron).O():
-            qrk_list.append(qrk_ontime(self.tm, self.nmbr, cntr, quark))
-            cntr += 1
+        for i, quark in enumerate((self.hadron).O()):
+            qrk_list.append(qrk_ontime(self, counter + i, quark))
         return qrk_list
 ### Untill here all seems logic
