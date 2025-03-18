@@ -365,7 +365,7 @@ class mhdrn:
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
 # multiply   an   mhdrn-object       state       with       a       number
-    def __mul__(self, other):
+    def __mul__(self, other):#Inlcude now multiplication with mhdrn and h2!
         if isinstance(other, (int, float)):#Include sp.Basic, sp.Number
             nwhdrns = []
             for hadron in self.gAhdrn():
@@ -914,7 +914,21 @@ def Kaon(ispin, mntm1 = None):
     else:
         raise TypeError(f"Error: First argument of kaon must be the its type, i.e. +, - or 0 ")
 
+def Pion(ispin, mntm1 = None):
+    if mntm1 == None:
+        mntm = 1
+    else:
+        mntm = mntm1
+    state = {'+': hdrn(1, 'Pi+', mntm, 'dB', 'u', barness = fls), '-':  hdrn(-1, 'Pi-', mntm, 'uB', 'd', barness = fls)
+            , 0:  hdrn(1/2**(1/2), 'Pi0', mntm, 'dB', 'd', barness = fls) + hdrn(-1/2**(1/2), 'Pi0', mntm, 'uB', 'u', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of kaon must be the its type, i.e. +, - or 0 ")
 
+#Pip = [1, [2.2, 1], "M"]
+#Pim = [-1, [1.2, 2], "M"]
+#Pi0 = [[1/(sp.sqrt(2)), [2.2, 2],'M'], [-1/(sp.sqrt(2)), [1.2, 1],'M']]
 
 ################################################################################################
 ################################################################################################
@@ -938,6 +952,7 @@ class dgrm_container:
         self.dgrms = dgrms
     def gdgrms(self):
         sp1      = list(self.dgrms)
+        print("length gdrms:", len(sp1))
         seen     = set()
         nwdgrms  = []
         for i1, diagram1 in enumerate(sp1):
@@ -963,12 +978,15 @@ class dgrm_container:
             ndgrms  = []
             counter = 0
             for diagram in self.gdgrms():
-                if diagram == other:
-                    ndgrms = [self + diagram]
+                if diagram == other and counter == 0:
+                    ndgrms.append(other + diagram)
                     counter += 1 
                 else:
                     ndgrms.append(diagram)
             if counter == 0:
+                ndgrms.append(other)
+                return dgrm_container(*ndgrms)
+            else:
                 return dgrm_container(*ndgrms)
     def __radd__(self, other):
         if isinstance(other, int) and other == 0:
@@ -1115,15 +1133,18 @@ class dgrm:
             ndgrms  = []
             counter = 0
             for diagram in other.gdgrms():
-                if diagram == self:
-                    ndgrms = [self + diagram]
+                if diagram == self and counter == 0:
+                    ndgrms.append(self + diagram)
                     counter += 1 
                 else:
                     ndgrms.append(diagram)
             if counter == 0:
+                ndgrms.append(self)
                 return dgrm_container(*ndgrms)
             else:
-                raise TypeError("Error: Failed to add a diagram to a set of diagrams")
+                return dgrm_container(*ndgrms)
+            #else:
+            #    raise TypeError("Error: Failed to add a diagram to a set of diagrams")
     def __radd__(self, other):
         if isinstance(other, int) and other == 0:
             return self
@@ -1197,7 +1218,7 @@ def creatograms(quarkline):
 # here we have only one flavor, i.e. the final result is obtained       by
 # summing the diagrams in the list   contractor     to     each     others
         flvr1 = flavorlist[0]
-        for diagram in sets_of_prps[flavor1]:
+        for diagram in sets_of_flvr[flvr1]:
 # diagram is a dgrm_container-typed oject, i.e. it represents the  sum  of
 # all diagrams and hence the final result before doing  the simplification
             generate_diagrams += diagram
@@ -1395,7 +1416,7 @@ class OpTimeSlice:
             nr            = self.organizeq_qb(0)[1]
 # now       we          forward           nr              to         other
             qrks_on_time2 = other.organizeq_qb(nr)
-            return wicktract(qrks_on_time1, qrks_on_time2)
+            return wicktract(*(qrks_on_time1, qrks_on_time2))
 # In general, two hadron states living in time   will   always  produce  a
 # wicktract-type object. In case we have three states multiplied, or  more
 # O1 * O2 * O3 * O4 * ... = wicktract(O1, O2) * O3 * O4 = wicktract(O1,..)
