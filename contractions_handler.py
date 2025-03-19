@@ -882,7 +882,7 @@ class dgrm_container:
         simsp1   = []
         seen     = set()
         counter  = 0
-        print(f"Start Simplifying {len(sp1)} diagrams")
+        print(f"Start simplifying {len(sp1)} diagrams")
         for i1 in range(len(sp1)):
             if i1 in seen:
                 continue
@@ -895,6 +895,8 @@ class dgrm_container:
                     counter += 1
                     simsp1[-1] = simsp1[-1] + sp1[i2]
                     seen.add(i2)
+            if i1 % 100 == 0:
+                print(f"Simplifying went through diagram {i1}")
         print(f" {counter} diagrams have been reduced")
         return simsp1
     def __add__(self, other):
@@ -1462,7 +1464,7 @@ class wicktract:
         sp1 = self.final_super_position_of_maps()
         final_result = []
         print(f"In total there are {len(sp1)} Correlators")
-        c_counter = 0
+        c_counter = 1
         for sr_position in sp1:
             print(f"****** Obtain Diagrams for Correlator {c_counter} ******")
             final_result.append(creatograms(sp1[sr_position]))
@@ -1472,8 +1474,9 @@ class wicktract:
         total_diagrams = []
         for dgr_container in final_result:
             total_diagrams.extend(dgr_container.gunsimdgrms())
-        print(f"All diagrams are added. There are {len(total_diagrams)} diagrams")
+        print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
         simplified_diagrams = dgrm_container(*total_diagrams).gdgrms()
+        print("Done!")
         return dgrm_container(*simplified_diagrams)
 
 
