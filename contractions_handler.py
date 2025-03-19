@@ -26,8 +26,15 @@ class qrk:
         return self.flvr
     def gqrk_hdrn_p(self):
         return self.qrk_hdrn_p
+    def light_quarks_finder(self):
+        if self.flvr == 'u' or self.flvr == 'd':
+            return 'Y'
+        elif self.flvr == 'uB' or self.flvr == 'dB':
+            return 'YB'
+        else:
+            return self.flvr
     def gqrkprp(self):
-        return (self.hdrn_t, self.mntm, self.flvr, self.qrk_hdrn_p)
+        return (self.hdrn_t, self.mntm, self.light_quarks_finder(), self.qrk_hdrn_p)
     def __eq__(self, other):
         if isinstance(other, qrk):
             return self.gqrkprp() == other.gqrkprp()
@@ -1056,9 +1063,11 @@ class dgrm:
             raise TypeError("Undefined addition +operator with diagrams")
     def __eq__(self, other):
         if isinstance(other, dgrm) and len(self.gpropagators()) == len(other.gpropagators()):
-            prps_in_self = tuple((propagator.gproperties(),) for propagator in self.gpropagators())
-            prps_in_other = tuple((propagator.gproperties(),) for propagator in other.gpropagators())
-            return prps_in_self == prps_in_other
+            prps_in_self  = tuple(propagator.gproperties() for propagator in self.gpropagators())
+            prps_in_other = tuple(propagator.gproperties() for propagator in other.gpropagators())
+            #prps_in_self  = tuple(item[0] if isinstance(item, tuple) and len(item) == 1 else item for item in prps_in_self)
+            #prps_in_other = tuple(item[0] if isinstance(item, tuple) and len(item) == 1 else item for item in prps_in_other)
+            return set(prps_in_self) == set(prps_in_other)
         else:
             return False
 
