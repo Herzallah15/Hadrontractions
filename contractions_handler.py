@@ -1023,8 +1023,13 @@ class dgrm:
             for propagator in nwprpgtrs:
                 nff *= propagator.gff()
             return dgrm(nff, *nwprpgtrs)
+        elif isinstance(other, int):
+            nff = other * self.gff()
+            return dgrm(nff, *self.gpropagators())
     def __rmul__(self, other):
         if isinstance(other, prpgtr):
+            return self * other
+        elif isinstance(other, int):
             return self * other
         else:
             raise TypeError(f"Error: Undefined multiplication with a diagram")
@@ -1343,25 +1348,20 @@ class DiagramRewriter:
             self.pairs   = list(pairs)
         else:
             raise TypeError(f"diagram_rewriter could not recognize the diagram")
-    def convert(self):
+    def convert(self):#beachte hier die negativen Faktoren!!
         nff             = self.factor * self.diagram.gff()
+        print("nff= ", nff)
         propagator_list = []
-        print("len(list(pairs)) = ", len(self.pairs))
         for propagator in self.diagram.gpropagators():
             if propagator.gqrk1() == self.pairs[0]:
-                print("Ja1")
                 propagator_list.append(prpgtr(propagator.gff(), self.pairs[1], propagator.gqrk2()))
             elif propagator.gqrk1() == self.pairs[1]:
-                print("Ja2")
                 propagator_list.append(prpgtr(propagator.gff(), self.pairs[0], propagator.gqrk2()))
             elif propagator.gqrk2() == self.pairs[0]:
-                print("Ja3")
                 propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[1]))
             elif propagator.gqrk2() == self.pairs[1]:
-                print("Ja3")
                 propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[0]))
             else:
-                print("Ja5")
                 propagator_list.append(propagator)
         return dgrm(nff, *propagator_list)
 
@@ -1528,7 +1528,6 @@ class wicktract:
             print("Do now simplification due to Collins functions")
             sp1      = simplified_diagrams
             pairs    = self.gtpfhdrns()
-            print("pairs[0]: ",pairs)
             simsp1   = []
             seen     = set()
             counter  = 0
@@ -1538,15 +1537,12 @@ class wicktract:
                 else:
                     simsp1.append(sp1[i1])
                 for i2 in range(i1 + 1, len(sp1)):
-                    print("DiagramRewriter(sp1[i2], -1, *pairs).convert().show()")
-                    print(DiagramRewriter(sp1[i2], -1, *pairs).convert().show())
-                    print("sp1[i2].show()")
-                    print(sp1[i2].show())
                     if i2 in seen:
                         continue
                     if sp1[i1] == DiagramRewriter(sp1[i2], -1, *pairs).convert():
                         counter += 1
-                        simsp1[-1] = simsp1[-1] -1 * sp1[i2]
+#                        simsp1[-1] = (-1) * DiagramRewriter(simsp1[-1], 1, *pairs).convert() + sp1[i2]
+                        simsp1[-1] = ( (-1) * simsp1[-1].gff() + sp1[i2].gff()) * sp1[i2]
                         seen.add(i2)
                 if i1 % 100 == 0 and i1 != 0:
                     print(f"Simplifying went through diagram {i1}")
@@ -1593,7 +1589,7 @@ class qrk_ontime:
     def gqrktprp(self):
         return (self.gtm(), self.ghdrn_n(), self.gnmbr()) + self.quark.gqrkprp()
     def __eq__(self, other):
-        return isinstance(other, qrk_ontime) and (self.gqrktprp() == other.gqrktprp)
+        return isinstance(other, qrk_ontime) and (self.gqrktprp() == other.gqrktprp())
 class hdrn_ontime:
 # a class which takes hadrons and  associates  time  and  nmbr    to  them
 # the time stands for sink, source or current, while the nmbr   stands for
