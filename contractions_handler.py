@@ -1563,7 +1563,7 @@ class qrk_ontime:
         self.nmbr        = nmbr
         self.hdrn_n      = self.hdrn_ontime.gnmbr()
         self.quark       = quark
-# tm represents the time, nmbr for the  position  in  the  final  operator
+# tm represents the time, nmbr for the  position  in  the   final operator
 # hdrn_n represents the number of the hadron   in    the    final   result
 # quark is a qrk-typed object, from which many  properties  are  extracted
     def gtm(self):
