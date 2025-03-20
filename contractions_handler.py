@@ -786,8 +786,8 @@ def Delta(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {3/2: hdrn(1, 'Delta+3/2', mntm, 'u', 'u', 'u', barness = fls), 1/2:  hdrn(3**(1/2), 'Delta+1/2', mntm, 'u', 'u', 'd', barness = fls),
-           -1/2:  hdrn(3**(1/2), 'Delta-1/2', mntm, 'u', 'd', 'd', barness = fls),-3/2: hdrn(1, 'Delta-3/2', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {3/2: hdrn(1, 'Delta', mntm, 'u', 'u', 'u', barness = fls), 1/2:  hdrn(3**(1/2), 'Delta', mntm, 'u', 'u', 'd', barness = fls),
+           -1/2:  hdrn(3**(1/2), 'Delta', mntm, 'u', 'd', 'd', barness = fls),-3/2: hdrn(1, 'Delta', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -797,8 +797,8 @@ def Sigma(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'Sigma+1', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma 0', mntm, 'u', 'd', 's', barness = fls),
-           -1:  hdrn(1, 'Sigma-1', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {1: hdrn(1, 'Sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma', mntm, 'u', 'd', 's', barness = fls),
+           -1:  hdrn(1, 'Sigma', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -808,7 +808,7 @@ def Nucleon(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {1/2: hdrn(1, 'nucleon+1', mntm, 'u', 'u', 'd', barness = fls), -1/2:  hdrn(-1, 'nucleon-1', mntm, 'd', 'd', 'u', barness = fls)}
+    state = {1/2: hdrn(1, 'nucleon', mntm, 'u', 'u', 'd', barness = fls), -1/2:  hdrn(-1, 'nucleon', mntm, 'd', 'd', 'u', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -818,7 +818,7 @@ def Xi(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'xi+1/2', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(-1, 'xi-1/2', mntm, 's', 's', 'd', barness = fls)}
+    state = {1: hdrn(1, 'xi', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(-1, 'xi', mntm, 's', 's', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -828,13 +828,13 @@ def Lambda(mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    return hdrn(1, 'lambda 0', mntm, 'u', 'd', 's', barness = fls)
+    return hdrn(1, 'lambda', mntm, 'u', 'd', 's', barness = fls)
 def Omega(mntm1 = None):
     if mntm1 == None:
         mntm = 1
     else:
         mntm = mntm1
-    return hdrn(1, 'omega 0', mntm, 's', 's', 's', barness = fls)
+    return hdrn(1, 'omega', mntm, 's', 's', 's', barness = fls)
 def Kaon(ispin, mntm1 = None):
     if mntm1 == None:
         mntm = 1
@@ -875,7 +875,7 @@ def Pion(ispin, mntm1 = None):
 class dgrm_container:
     def __init__(self, *dgrms):
         self.dgrms = dgrms
-    def gunsimdgrms (self): 
+    def gdiagrams (self): 
         return list(self.dgrms)
     def gdgrms(self):
         sp1      = list(self.dgrms)
@@ -895,7 +895,7 @@ class dgrm_container:
                     counter += 1
                     simsp1[-1] = simsp1[-1] + sp1[i2]
                     seen.add(i2)
-            if i1 % 100 == 0:
+            if i1 % 100 == 0 and i1 != 0:
                 print(f"Simplifying went through diagram {i1}")
         print(f" {counter} diagrams have been reduced")
         return simsp1
@@ -903,10 +903,10 @@ class dgrm_container:
         if isinstance(other, int) and other == 0:
             return self
         elif isinstance(other, dgrm_container):
-            ndgrms = self.gunsimdgrms() + other.gunsimdgrms()
+            ndgrms = self.gdiagrams() + other.gdiagrams()
             return dgrm_container(*ndgrms)
         elif isinstance(other, dgrm):
-            ndgrms  = self.gunsimdgrms() + [other]
+            ndgrms  = self.gdiagrams() + [other]
             return dgrm_container(*ndgrms)
     def __radd__(self, other):
         if isinstance(other, int) and other == 0:
@@ -1028,8 +1028,6 @@ class dgrm:
             return self * other
         else:
             raise TypeError(f"Error: Undefined multiplication with a diagram")
-    def gff(self):
-        return self.factor
     def show(self):
         list_of_propagators = []
         for propagator in self.gpropagators():
@@ -1050,7 +1048,7 @@ class dgrm:
             else:
                 return dgrm_container(self, other)
         elif isinstance(other, dgrm_container):
-            ndgrms  = other.gunsimdgrms() + [self]
+            ndgrms  = other.gdiagrams() + [self]
             return dgrm_container(*ndgrms)
             #else:
             #    raise TypeError("Error: Failed to add a diagram to a set of diagrams")
@@ -1336,8 +1334,49 @@ class OpTimeSlice:
         else:
             raise TypeError(f"Error: Undefined product with quarks living in time!")
 
+#********
+class DiagramRewriter:
+    def __init__(self, diagram, factor, *pairs):
+        if isinstance(diagram, dgrm) and isinstance(factor, int):
+            self.diagram = diagram
+            self.factor  = factor
+            self.pairs   = list(pairs)
+        else:
+            raise TypeError(f"diagram_rewriter could not recognize the diagram")
+    def convert(self):
+        nff             = self.factor * self.diagram.gff()
+        propagator_list = []
+        print("len(list(pairs)) = ", len(self.pairs))
+        for propagator in self.diagram.gpropagators():
+            if propagator.gqrk1() == self.pairs[0]:
+                print("Ja1")
+                propagator_list.append(prpgtr(propagator.gff(), self.pairs[1], propagator.gqrk2()))
+            elif propagator.gqrk1() == self.pairs[1]:
+                print("Ja2")
+                propagator_list.append(prpgtr(propagator.gff(), self.pairs[0], propagator.gqrk2()))
+            elif propagator.gqrk2() == self.pairs[0]:
+                print("Ja3")
+                propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[1]))
+            elif propagator.gqrk2() == self.pairs[1]:
+                print("Ja3")
+                propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[0]))
+            else:
+                print("Ja5")
+                propagator_list.append(propagator)
+        return dgrm(nff, *propagator_list)
 
-
+class collify:
+    def __init__(self, *hadrons_ontime_to_simplify):
+        self.hadrons_ontime_to_simplify = hadrons_ontime_to_simplify
+    def quark_pairs(self):
+        pairs = []
+        for hadron in self.hadrons_ontime_to_simplify:
+            if hadron.ghdrn_t() == 'nucleon':
+                pairs.append([hadron.gqrks()[0], hadron.gqrks()[1]])
+            elif hadron.ghdrn_t() == 'nucleonB':
+                pairs.append([hadron.gqrks()[1], hadron.gqrks()[2]])
+        return pairs
+#********
 # as explained above, qrks_on_time = [flavor map, length    of the quarks]
 # qrks_on_time  is    the    new    input    of    the    wicktract-object
 # as explained above, a wicktract-object can appear only on  the left-hand
@@ -1365,12 +1404,20 @@ class OpTimeSlice:
 # multiply              the           first            two           maps:
 # multiply             the        first      two  maps with the last  one:
 # multiply the first two and the last   two   maps   with   each   others:
-# multiply the first two and the last   two   maps   with   each   others:
 class wicktract:
     def __init__(self, *qrks_on_time):
         self.qrks_on_time = qrks_on_time
     def gqrks_on_time(self):
         return list(self.qrks_on_time)
+    def gtpfhdrns(self):
+        hdrnlst     = []
+        seen        = []
+        baryon_list = ['delta', 'omega', 'sigma', 'lambda', 'xi', 'nucleon']
+        for flavor in self.qrks_on_time[0][0][0]:
+            for quark in self.qrks_on_time[0][0][0][flavor]:
+                if (quark not in seen) and (quark.ghdrn_ontime().ghdrn_t() in baryon_list) and (quark.ghdrn_ontime().ghdrn_t()[-1] != 'B') and quark.gflvr() != 'd':
+                    hdrnlst.append(quark)
+        return hdrnlst
     def __mul__(self, other):
         if isinstance(other, OpTimeSlice):
             sp0 = self.gqrks_on_time()[-1]
@@ -1469,17 +1516,44 @@ class wicktract:
             print(f"****** Obtain Diagrams for Correlator {c_counter} ******")
             final_result.append(creatograms(sp1[sr_position]))
             c_counter += 1
-        print("**********************************")
-        print("Now add all correlators to each others")
+        print("**********************************************")
+        print("Now add all correlators to each other")
         total_diagrams = []
         for dgr_container in final_result:
-            total_diagrams.extend(dgr_container.gunsimdgrms())
+            total_diagrams.extend(dgr_container.gdiagrams())
         print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
         simplified_diagrams = dgrm_container(*total_diagrams).gdgrms()
         print("Done!")
-        return dgrm_container(*simplified_diagrams)
+        if len(self.gtpfhdrns()) > 0:
+            print("Do now simplification due to Collins functions")
+            sp1      = simplified_diagrams
+            pairs    = self.gtpfhdrns()
+            print("pairs[0]: ",pairs)
+            simsp1   = []
+            seen     = set()
+            counter  = 0
+            for i1 in range(len(sp1)):
+                if i1 in seen:
+                    continue
+                else:
+                    simsp1.append(sp1[i1])
+                for i2 in range(i1 + 1, len(sp1)):
+                    print("DiagramRewriter(sp1[i2], -1, *pairs).convert().show()")
+                    print(DiagramRewriter(sp1[i2], -1, *pairs).convert().show())
+                    print("sp1[i2].show()")
+                    print(sp1[i2].show())
+                    if i2 in seen:
+                        continue
+                    if sp1[i1] == DiagramRewriter(sp1[i2], -1, *pairs).convert():
+                        counter += 1
+                        simsp1[-1] = simsp1[-1] -1 * sp1[i2]
+                        seen.add(i2)
+                if i1 % 100 == 0 and i1 != 0:
+                    print(f"Simplifying went through diagram {i1}")
+            print(f" {counter} diagrams have been reduced")
+            return dgrm_container(*simsp1)
 
-
+#What until 20.03 has been done: Created the list
 
 class qrk_ontime:
 # a class which takes quarks  and  associates  time  and  number  to  them
@@ -1535,6 +1609,8 @@ class hdrn_ontime:
         return self.nmbr
     def ghdrn(self):
         return self.hdrn
+    def ghdrn_t(self):
+        return self.hadron.ghdrn_t()
     def gnqrks(self):
 # this is needed to determine the correct sign coming from the   grassmann
         return len((self.hadron).O())
@@ -1545,4 +1621,6 @@ class hdrn_ontime:
         for i, quark in enumerate((self.hadron).O()):
             qrk_list.append(qrk_ontime(self, counter + i, quark))
         return qrk_list
+    def __eq__(self, other):
+        return isinstance(other, hdrn_ontime) and self.gtm() == other.gtm() and self.ghdrn() == other.ghdrn()
 ### Untill here all seems logic
