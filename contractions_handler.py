@@ -1528,11 +1528,11 @@ class wicktract:
         for dgr_container in final_result:
             total_diagrams.extend(dgr_container.gdiagrams())
         print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
-        simplified_diagrams = dgrm_container(*total_diagrams).gdgrms()
+        sp1 = dgrm_container(*total_diagrams).gdgrms()
         print("********")
         if len(self.gtpfhdrns()) > 0:
             print("Do now simplification due to Collins functions")
-            sp1      = dgrm_container(*total_diagrams).gdgrms()
+#            sp1      = dgrm_container(*total_diagrams).gdgrms()
             pairs    = self.gtpfhdrns()
             simsp1   = []
             seen     = set()
@@ -1555,7 +1555,7 @@ class wicktract:
             print(f" {counter} diagrams have been reduced")
             return dgrm_container(*simsp1)
         else:
-            return dgrm_container(*simplified_diagrams)
+            return dgrm_container(*sp1)
 
 #What until 20.03 has been done: Created the list
 
