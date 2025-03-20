@@ -1123,10 +1123,12 @@ def creatograms(quarkline):
     for flavor in quarkline:
         if flavor[-1] != 'B':
             flavorlist.append(flavor)
+    print(f"We have following flavors {flavorlist}")
     for flavor in flavorlist:
         flavorB = flavor + 'B'
+        print(f"Obtain Contractions for the {flavor} quarks...")
         sets_of_flvr[flavor] = contractor(quarkline[flavor], quarkline[flavorB])
-        print(f"Contractions between {flavor} quarks is performed. Propagators are created")
+        print("Done.")
     final_diagram_list = []
     print("Multiply now the propagators with each others (redundant ones are not considered).")
     print("Assign with each diagram the correct sign due to Grassmann-Algebra")
@@ -1138,6 +1140,7 @@ def creatograms(quarkline):
             dgrmsing              = sgn_dgrm(*final_diagram_list[i].gpropagators())
             nff                   = dgrmsing * final_diagram_list[i].gff()
             final_diagram_list[i] = dgrm(nff, *final_diagram_list[i].gpropagators())
+        print("Done.")
     elif len(flavorlist) == 2:
         flvr1 = flavorlist[0]
         flvr2 = flavorlist[1]
@@ -1148,6 +1151,7 @@ def creatograms(quarkline):
             dgrmsing              = sgn_dgrm(*final_diagram_list[i].gpropagators())
             nff                   = dgrmsing * final_diagram_list[i].gff()
             final_diagram_list[i] = dgrm(nff, *final_diagram_list[i].gpropagators())
+        print("Done.")
     elif len(flavorlist) == 3:
         flvr1 = flavorlist[0]
         flvr2 = flavorlist[1]
@@ -1161,6 +1165,7 @@ def creatograms(quarkline):
             dgrmsing              = sgn_dgrm(*final_diagram_list[i].gpropagators())
             nff                   = dgrmsing * final_diagram_list[i].gff()
             final_diagram_list[i] = dgrm(nff, *final_diagram_list[i].gpropagators())
+        print("Done.")
     elif len(flavorlist) == 4:
         flvr1 = flavorlist[0]
         flvr2 = flavorlist[1]
@@ -1176,6 +1181,7 @@ def creatograms(quarkline):
             dgrmsing              = sgn_dgrm(*final_diagram_list[i].gpropagators())
             nff                   = dgrmsing * final_diagram_list[i].gff()
             final_diagram_list[i] = dgrm(nff, *final_diagram_list[i].gpropagators())
+        print("Done.")
     else:
         print("Ask Herz to update the wicktract-code")
         print("to involve more that 4 different flavors at the same time!")
