@@ -481,7 +481,6 @@ class h2:
         if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
             return self * other
         elif isinstance(other, hdrn):
-            print("n.. this!")
             hdrnpair = h2(other, self.ghdrn1())
             return h3(hdrnpair, self.ghdrn2())
         raise TypeError(f"Unsupported operand type(s) for *")
