@@ -473,16 +473,15 @@ class h2:
             raise TypeError(f"Unsupported operand type(s) for -")
     def __mul__(self, other):
         if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
-
             nhdrn1 = other * self.ghdrn1()
             return h2(nhdrn1, self.ghdrn2())
         elif isinstance(other, hdrn):
-
             return h3(self, other)
     def __rmul__(self, other):
         if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
             return self * other
         elif isinstance(other, hdrn):
+            print("n.. this!")
             hdrnpair = h2(other, self.ghdrn1())
             return h3(hdrnpair, self.ghdrn2())
         raise TypeError(f"Unsupported operand type(s) for *")
@@ -616,7 +615,7 @@ class h3:
     def gsprnf(self):
         return self.totalff
     def ghdrn1(self):
-        return hdrn(self.totalff, (self.hdrn3).ghdrn_t(), (self.hdrn3).gmntm(), *(self.hdrn3).gqrks(), barness = (self.hdrn3).gbarness())
+        return hdrn(self.totalff, (self.hdrn1).ghdrn_t(), (self.hdrn1).gmntm(), *(self.hdrn1).gqrks(), barness = (self.hdrn1).gbarness())
     def ghdrn2(self):
         return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
     def ghdrn3(self):
@@ -1033,7 +1032,7 @@ class dgrm:
             return self * other
         else:
             raise TypeError(f"Error: Undefined multiplication with a diagram")
-    def show(self):
+    def bulavision(self):
         list_of_propagators = []
         for propagator in self.gpropagators():
             q1 = propagator.gbar()
@@ -1128,6 +1127,8 @@ def creatograms(quarkline):
         flavorB = flavor + 'B'
         print(f"Obtain Contractions for the {flavor} quarks...")
         sets_of_flvr[flavor] = contractor(quarkline[flavor], quarkline[flavorB])
+        if len(sets_of_flvr[flavor]) == 0:
+            raise TypeError("Failed to remove redundant correlators")
         print("Done.")
     final_diagram_list = []
     print("Multiply now the propagators with each others (redundant ones are not considered).")
@@ -1530,7 +1531,7 @@ class wicktract:
         print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
         sp1 = dgrm_container(*total_diagrams).gdgrms()
         print("********")
-        if len(self.gtpfhdrns()) > 0:
+        if len(self.gtpfhdrns()) == 1000:
             print("Do now simplification due to Collins functions")
 #            sp1      = dgrm_container(*total_diagrams).gdgrms()
             pairs    = self.gtpfhdrns()
@@ -1555,7 +1556,7 @@ class wicktract:
             print(f" {counter} diagrams have been reduced")
             return dgrm_container(*simsp1)
         else:
-            return dgrm_container(*sp1)
+            return dgrm_container(*sp1).gdiagrams()
 
 #What until 20.03 has been done: Created the list
 
