@@ -1306,7 +1306,8 @@ class OpTimeSlice:
                 quarks = hadron.gqrks(grassmann + len(line_of_quarks))
                 line_of_quarks.extend(quarks)
             quarks_on_time[vp0] = line_of_quarks
-            number_of_quarks.append(len(line_of_quarks))
+            #This has been modified
+            number_of_quarks.append(grassmann + len(line_of_quarks))
         for nr1 in number_of_quarks:
             for nr2 in number_of_quarks:
                 if nr1 != nr2:
@@ -1338,9 +1339,13 @@ class OpTimeSlice:
         if isinstance(other, wicktract):
             sp0 = other.gqrks_on_time()[-1]
             nr  = sp0[1]
+            #this has beedn modified
             qrks_on_time1 = other.gqrks_on_time()
+            #.gqrks_on_time()->list(*qrks_on_time)
             qrks_on_time2 = self.organizeq_qb(nr)
-            qrks_on_time  = qrks_on_time1 + qrks_on_time2
+            #.organizeq_qb(self, grassmann)->list(spf, nr_of_qrks)
+            # but qrks_on_time1 is of the form list(list(spf, nr_of_qrks))
+            qrks_on_time  = qrks_on_time1 + [qrks_on_time2]
             return wicktract(*qrks_on_time)
         else:
             raise TypeError(f"Error: Undefined product with quarks living in time!")
@@ -1428,10 +1433,14 @@ class wicktract:
         if isinstance(other, OpTimeSlice):
             sp0 = self.gqrks_on_time()[-1]
             nr  = sp0[1]
+            #this has been modified
             qrks_on_time1 = self.gqrks_on_time()
+            #.gqrks_on_time()->list(*qrks_on_time)
             qrks_on_time2 = other.organizeq_qb(nr)
-            qrks_on_time  = qrks_on_time1 + qrks_on_time2
-            return wicktract(*qrks_on_time)
+            #.organizeq_qb(self, grassmann)->list(spf, nr_of_qrks)
+            # but qrks_on_time1 is of the form list(list(spf, nr_of_qrks))
+            qrks_on_time  = qrks_on_time1 + [qrks_on_time2]
+            return wicktract(*qrks_on_time)            
         else:
             raise TypeError(f"Error: Undefined product with quarks living in time!")
     def extract_maps(self):
