@@ -784,19 +784,19 @@ def Delta(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {3/2: hdrn(1, 'Delta', mntm, 'u', 'u', 'u', barness = fls), 1/2:  hdrn(3**(1/2), 'Delta', mntm, 'u', 'u', 'd', barness = fls),
-           -1/2:  hdrn(3**(1/2), 'Delta', mntm, 'u', 'd', 'd', barness = fls),-3/2: hdrn(1, 'Delta', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {3/2: hdrn(1, 'delta', mntm, 'u', 'u', 'u', barness = fls), 1/2:  hdrn(3**(1/2), 'delta', mntm, 'u', 'u', 'd', barness = fls),
+           -1/2:  hdrn(3**(1/2), 'delta', mntm, 'u', 'd', 'd', barness = fls),-3/2: hdrn(1, 'delta', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
         raise TypeError(f"Error: First argument of delta must be the isospin and it mus be in 3/2, 1/2, -1/2 or -3/2")
-def Sigma(ispin, mntm1 = None):
+def sigma(ispin, mntm1 = None):
     if mntm1 == None:
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'Sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma', mntm, 'u', 'd', 's', barness = fls),
-           -1:  hdrn(1, 'Sigma', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {1: hdrn(1, 'sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'sigma', mntm, 'u', 'd', 's', barness = fls),
+           -1:  hdrn(1, 'sigma', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -1351,42 +1351,60 @@ class OpTimeSlice:
             raise TypeError(f"Error: Undefined product with quarks living in time!")
 
 #********
-class DiagramRewriter:
-    def __init__(self, diagram, factor, *pairs):
-        if isinstance(diagram, dgrm) and isinstance(factor, int):
-            self.diagram = diagram
-            self.factor  = factor
-            self.pairs   = list(pairs)
+#Hier you need to take into the account, that in case you exchange 2 pairs, then if these tow pairs are contracted with each others, then you do not have the options to do the exchangements in one single propagator!
+#********
+def quark_exchanger(quark, ex_quark1, ex_quark2):
+    factor = quark.gff()
+    if quark == ex_quark1:
+        return [True, ex_quark2]
+    elif quark == ex_quark2:
+        return [True, ex_quark1]
+    else:
+        return [False, quark]
+def DiagramRewriter(diagram, prslst):
+    alprp = diagram.gpropagators()
+    nwprp = []
+    for propagator in alprp:
+        prpfactor        = propagator.gff()
+        quark1           = propagator.gqrk1()
+        quark2           = propagator.gqrk2()
+        #exchange first quark in the propagator
+        for exchanging_pair in prslst:
+            ex_q1     = exchanging_pair.sq1()
+            ex_q2     = exchanging_pair.sq2()
+            exchanged = quark_exchanger(quark1, ex_q1, ex_q2)
+            quark1_exchanged = exchanged[1]
+            if exchanged[0]:
+                break
+        #exchange second quark in the propagator
+        for exchanging_pair in prslst:
+            ex_q1     = exchanging_pair.sq1()
+            ex_q2     = exchanging_pair.sq2()
+            exchanged = quark_exchanger(quark2, ex_q1, ex_q2)
+            quark2_exchanged = exchanged[1]#hier bin ich
+            if exchanged[0]:
+                break
+        nwprp.append(prpgtr(prpfactor, quark1_exchanged, quark2_exchanged))
+    factor = diagram.gff()
+    for exchange in prslst:
+        factor *= exchange.gsign()
+    return dgrm(factor, *nwprp)
+class pair_and_sign:
+    def __init__(self, quark1, quark2):
+        self.quark1 = quark1
+        self.quark2 = quark2
+    def sq1(self):
+        return self.quark1
+    def sq2(self):
+        return self.quark2
+    def gsign(self):
+        if self.quark1.ghdrn_t() != self.quark2.ghdrn_t():
+            raise TypeError("Failed to extract simplification pairs 2")
         else:
-            raise TypeError(f"diagram_rewriter could not recognize the diagram")
-    def convert(self):#beachte hier die negativen Faktoren!!
-        nff             = self.factor * self.diagram.gff()
-        print("nff= ", nff)
-        propagator_list = []
-        for propagator in self.diagram.gpropagators():
-            if propagator.gqrk1() == self.pairs[0]:
-                propagator_list.append(prpgtr(propagator.gff(), self.pairs[1], propagator.gqrk2()))
-            elif propagator.gqrk1() == self.pairs[1]:
-                propagator_list.append(prpgtr(propagator.gff(), self.pairs[0], propagator.gqrk2()))
-            elif propagator.gqrk2() == self.pairs[0]:
-                propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[1]))
-            elif propagator.gqrk2() == self.pairs[1]:
-                propagator_list.append(prpgtr(propagator.gff(), self.propagator.gqrk1(), self.pairs[0]))
+            if self.quark1.ghdrn_t() == 'lambda' or self.quark1.ghdrn_t() == 'lambdaB':
+                return 1
             else:
-                propagator_list.append(propagator)
-        return dgrm(nff, *propagator_list)
-
-class collify:
-    def __init__(self, *hadrons_ontime_to_simplify):
-        self.hadrons_ontime_to_simplify = hadrons_ontime_to_simplify
-    def quark_pairs(self):
-        pairs = []
-        for hadron in self.hadrons_ontime_to_simplify:
-            if hadron.ghdrn_t() == 'nucleon':
-                pairs.append([hadron.gqrks()[0], hadron.gqrks()[1]])
-            elif hadron.ghdrn_t() == 'nucleonB':
-                pairs.append([hadron.gqrks()[1], hadron.gqrks()[2]])
-        return pairs
+                return -1
 #********
 # as explained above, qrks_on_time = [flavor map, length    of the quarks]
 # qrks_on_time  is    the    new    input    of    the    wicktract-object
@@ -1420,15 +1438,64 @@ class wicktract:
         self.qrks_on_time = qrks_on_time
     def gqrks_on_time(self):
         return list(self.qrks_on_time)
-    def gtpfhdrns(self):
-        hdrnlst     = []
-        seen        = []
-        baryon_list = ['delta', 'omega', 'sigma', 'lambda', 'xi', 'nucleon']
-        for flavor in self.qrks_on_time[0][0][0]:
-            for quark in self.qrks_on_time[0][0][0][flavor]:
-                if (quark not in seen) and (quark.ghdrn_ontime().ghdrn_t() in baryon_list) and (quark.ghdrn_ontime().ghdrn_t()[-1] != 'B') and quark.gflvr() != 'd':
-                    hdrnlst.append(quark)
-        return hdrnlst
+    def squark_pair(self):
+        def generate_combinations(pairs):
+            result = []
+            N = len(pairs)
+            for r in range(1, N + 1):
+                result.extend(combinations(pairs, r))
+            comList = [list(comb) for comb in result]
+            print(f"{len(comList)} combinations have been generated to do simplifications")
+            return comList
+        p_sp0 = ['sigma', 'sigmaB', 'omxi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
+        seen  = []
+        f_sp0 = ['delta', 'deltaB', 'omega', 'omegaB']
+        f_sp  = {}
+        p_sp  = {}
+        for operator in self.gqrks_on_time():
+            for flavor in operator[0][0]:
+                for quark in operator[0][0][flavor]:
+                    if quark.ghdrn_t() in f_sp0 and quark not in seen:
+                        seen.append(quark)
+                        if quark.ghdrn_t() not in f_sp:
+                            f_sp[quark.ghdrn_t()] = {}
+                        if quark.ghdrn_n() not in f_sp[quark.ghdrn_t()]:
+                            f_sp[quark.ghdrn_t()][quark.ghdrn_n()] = [quark]
+                        else:
+                            f_sp[quark.ghdrn_t()][quark.ghdrn_n()].append(quark)
+        exchange_pairs = []
+        if len(f_sp) != 0:
+            for hadron_type in f_sp:
+                for hadron_number in f_sp[hadron_type]:
+                    if len(f_sp[hadron_type][hadron_number]) != 3:
+                        raise TypeError(f"Failed to extract simplification pairs for {hadron_type} number {hadron_number}")
+                    else:
+                        q0 = f_sp[hadron_type][hadron_number][0]
+                        q1 = f_sp[hadron_type][hadron_number][1]
+                        q2 = f_sp[hadron_type][hadron_number][2]
+                        exchange_pairs.extend([pair_and_sign(q0, q1), pair_and_sign(q0, q2), pair_and_sign(q1, q2)])
+        for operator in self.gqrks_on_time():
+            for flavor in operator[0][0]:
+                for quark in operator[0][0][flavor]:
+                    if (quark.ghdrn_t() in p_sp0) and (quark not in seen) and (quark.gqrk_hdrn_p() != 2):
+                        seen.append(quark)
+                        if quark.ghdrn_t() not in p_sp:
+                            p_sp[quark.ghdrn_t()] = {}
+                        if quark.ghdrn_n() not in p_sp[quark.ghdrn_t()]:
+                            p_sp[quark.ghdrn_t()][quark.ghdrn_n()] = [quark]
+                        else:
+                            p_sp[quark.ghdrn_t()][quark.ghdrn_n()].append(quark)
+        if len(p_sp) != 0:
+            for hadron_type in p_sp:
+                for hadron_number in p_sp[hadron_type]:
+                    if len(p_sp[hadron_type][hadron_number]) != 2:
+                        raise TypeError(f"Failed to extract simplification pairs for {hadron_type} number {hadron_number}")
+                    else:
+                        q0 = p_sp[hadron_type][hadron_number][0]
+                        q1 = p_sp[hadron_type][hadron_number][1]
+                        exchange_pairs.append(pair_and_sign(q0, q1))
+        #hier am 23.03 um 20:07 gestoppt
+        return generate_combinations(exchange_pairs)
     def __mul__(self, other):
         if isinstance(other, OpTimeSlice):
             sp0 = self.gqrks_on_time()[-1]
@@ -1539,10 +1606,9 @@ class wicktract:
         print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
         sp1 = dgrm_container(*total_diagrams).gdgrms()
         print("********")
-        if len(self.gtpfhdrns()) == 1000:
+        extract_colbaryons_pairs = self.squark_pair()
+        if len(extract_colbaryons_pairs) != 0:
             print("Do now simplification due to Collins functions")
-#            sp1      = dgrm_container(*total_diagrams).gdgrms()
-            pairs    = self.gtpfhdrns()
             simsp1   = []
             seen     = set()
             counter  = 0
@@ -1554,15 +1620,17 @@ class wicktract:
                 for i2 in range(i1 + 1, len(sp1)):
                     if i2 in seen:
                         continue
-                    if sp1[i1] == DiagramRewriter(sp1[i2], -1, *pairs).convert():
-                        counter += 1
-#                        simsp1[-1] = (-1) * DiagramRewriter(simsp1[-1], 1, *pairs).convert() + sp1[i2]
-                        simsp1[-1] = ( (-1) * simsp1[-1].gff() + sp1[i2].gff()) * sp1[i2]
-                        seen.add(i2)
-                if i1 % 100 == 0 and i1 != 0:
+                    for exchanging_pair_list in extract_colbaryons_pairs:
+                        rewritten_diagram = DiagramRewriter(sp1[i2], exchanging_pair_list)
+                        if sp1[i1] == rewritten_diagram:
+                            counter += 1
+                            simsp1[-1] = simsp1[-1] + rewritten_diagram
+                            seen.add(i2)
+                            break
+                if i1 % 10 == 0 and i1 != 0:
                     print(f"Simplifying went through diagram {i1}")
             print(f" {counter} diagrams have been reduced")
-            return dgrm_container(*simsp1)
+            return dgrm_container(*simsp1).gdiagrams()
         else:
             return dgrm_container(*sp1).gdiagrams()
 
