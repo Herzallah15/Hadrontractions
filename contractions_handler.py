@@ -1124,14 +1124,14 @@ def creatograms(quarkline):
     print(f"We have following flavors {flavorlist}")
     for flavor in flavorlist:
         flavorB = flavor + 'B'
-        print(f"Obtain Contractions for the {flavor} quarks...")
+        print(f"Obtain propagators for the {flavor} quarks...")
         sets_of_flvr[flavor] = contractor(quarkline[flavor], quarkline[flavorB])
         if len(sets_of_flvr[flavor]) == 0:
             raise TypeError("Failed to remove redundant correlators")
         print("Done.")
     final_diagram_list = []
-    print("Multiply now the propagators with each others (redundant ones are not considered).")
-    print("Assign with each diagram the correct sign due to Grassmann-Algebra")
+    print("Multiply now the propagators with each others (redundant ones are not considered) and ")
+    print("assign with each diagram the correct sign due to Grassmann-Algebra")
     if len(flavorlist) == 1:
         flvr1 = flavorlist[0]
         for diagram in sets_of_flvr[flvr1]:
@@ -1186,7 +1186,7 @@ def creatograms(quarkline):
         print("Ask Herz to update the wicktract-code")
         print("to involve more that 4 different flavors at the same time!")
         raise TypeError("Error!")
-    print("Multiplication is done. All diagrams have the correct sign")
+    print("Multiplication is done and all diagrams have the correct sign")
     print(f"In total, for this correlator there are {len(final_diagram_list)} diagrams")
     return dgrm_container(*final_diagram_list)
 
@@ -1603,7 +1603,7 @@ class wicktract:
         total_diagrams = []
         for dgr_container in final_result:
             total_diagrams.extend(dgr_container.gdiagrams())
-        print(f"All diagrams are correlators. There are {len(total_diagrams)} diagrams")
+        print(f"All diagrams are added into one correlator. There are {len(total_diagrams)} diagrams")
         sp1 = dgrm_container(*total_diagrams).gdgrms()
         print("********")
         extract_colbaryons_pairs = self.squark_pair()
@@ -1623,6 +1623,7 @@ class wicktract:
                     for exchanging_pair_list in extract_colbaryons_pairs:
                         rewritten_diagram = DiagramRewriter(sp1[i2], exchanging_pair_list)
                         if sp1[i1] == rewritten_diagram:
+                            print(f"Diagram {i2} has been addded to diagram {i1}")
                             counter += 1
                             simsp1[-1] = simsp1[-1] + rewritten_diagram
                             seen.add(i2)
@@ -1633,9 +1634,6 @@ class wicktract:
             return dgrm_container(*simsp1).gdiagrams()
         else:
             return dgrm_container(*sp1).gdiagrams()
-
-#What until 20.03 has been done: Created the list
-
 class qrk_ontime:
 # a class which takes quarks  and  associates  time  and  number  to  them
 # by time is meant  sink, source or current/s, while the number stands for
