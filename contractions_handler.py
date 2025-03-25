@@ -894,7 +894,7 @@ class dgrm_container:
                     simsp1[-1] = simsp1[-1] + sp1[i2]
                     seen.add(i2)
             if i1 % 100 == 0 and i1 != 0:
-                print(f"Simplifying went through diagram {i1}")
+                print(f"*** Simplifying went through diagram {i1} ***")
         print(f" {counter} diagrams have been reduced")
         return simsp1
     def __add__(self, other):
@@ -1186,8 +1186,9 @@ def creatograms(quarkline):
         print("Ask Herz to update the wicktract-code")
         print("to involve more that 4 different flavors at the same time!")
         raise TypeError("Error!")
-    print("Multiplication is done and all diagrams have the correct sign")
+    print("Done.")
     print(f"In total, for this correlator there are {len(final_diagram_list)} diagrams")
+    print(" ")
     return dgrm_container(*final_diagram_list)
 
 
@@ -1445,7 +1446,9 @@ class wicktract:
             for r in range(1, N + 1):
                 result.extend(combinations(pairs, r))
             comList = [list(comb) for comb in result]
-            print(f"{len(comList)} combinations have been generated to do simplifications")
+            print(f"{len(comList)} combinations have been generated to do simplifications due to Collin's coefficients")
+            print("Perform now the final simplification...")
+            print("")
             return comList
         p_sp0 = ['sigma', 'sigmaB', 'omxi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
         seen  = []
@@ -1592,7 +1595,8 @@ class wicktract:
     def Laudtracto(self):
         sp1 = self.final_super_position_of_maps()
         final_result = []
-        print(f"In total there are {len(sp1)} Correlators")
+        print(f"In total there are {len(sp1)} Correlator/s")
+        print(" ")
         c_counter = 1
         for sr_position in sp1:
             print(f"****** Obtain Diagrams for Correlator {c_counter} ******")
@@ -1600,15 +1604,16 @@ class wicktract:
             c_counter += 1
         print("**********************************************")
         print("Now add all correlators to each other")
+        print(" ")
         total_diagrams = []
         for dgr_container in final_result:
             total_diagrams.extend(dgr_container.gdiagrams())
         print(f"All diagrams are added into one correlator. There are {len(total_diagrams)} diagrams")
         sp1 = dgrm_container(*total_diagrams).gdgrms()
+        print(" ")
         print("********")
         extract_colbaryons_pairs = self.squark_pair()
         if len(extract_colbaryons_pairs) != 0:
-            print("Do now simplification due to Collins functions")
             simsp1   = []
             seen     = set()
             counter  = 0
@@ -1623,14 +1628,15 @@ class wicktract:
                     for exchanging_pair_list in extract_colbaryons_pairs:
                         rewritten_diagram = DiagramRewriter(sp1[i2], exchanging_pair_list)
                         if sp1[i1] == rewritten_diagram:
-                            print(f"Diagram {i2} has been addded to diagram {i1}")
+                            print(f"Diagram {i2} has been added to diagram {i1}")
                             counter += 1
                             simsp1[-1] = simsp1[-1] + rewritten_diagram
                             seen.add(i2)
                             break
                 if i1 % 10 == 0 and i1 != 0:
-                    print(f"Simplifying went through diagram {i1}")
+                    print(f"****** Simplifying went through diagram {i1} ******")
             print(f" {counter} diagrams have been reduced")
+            print("To visualize the diagrams use the attribute bulavision() ")
             return dgrm_container(*simsp1).gdiagrams()
         else:
             return dgrm_container(*sp1).gdiagrams()
