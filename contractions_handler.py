@@ -179,8 +179,15 @@ class hdrn:
             for two_hadrons in other.gAhdrn():
                 nh3.append(self * two_hadrons)
             return mh3(other.glngt(), *nh3)
+        elif isinstance(other, h3):
+            return h4(self * other.ghdrn1() * other.ghdrn2(), other.ghdrn3())
+        elif isinstance(other, mh3):
+            nh4 = []
+            for triplet_hadrons in other.gAhdrn():
+                nh4.append(self * triplet_hadrons)
+            return mh4(self.glngt(), *nh4)
     def __rmul__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self * other
         elif isinstance(other, mhdrn):
             nh2 = []
@@ -194,14 +201,21 @@ class hdrn:
             for two_hadrons in other.gAhdrn():
                 nh3.append(two_hadrons * self)
             return mh3(other.glngt(), *nh3)
+        elif isinstance(other, h3):
+            return h4(other, self)
+        elif isinstance(other, mh3):
+            nh4 = []
+            for triplet_hadrons in other.gAhdrn():
+                nh4.append(triplet_hadrons * self)
+            return mh4(self.glngt(), *nh4)
         raise TypeError(f"Unsupported operand type(s) for *")
 
     def __truediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             nff = (self.gff())/other
             return hdrn(nff, self.hdrn_t, self.mntm, *self.qrks, barness=self.barness)
     def __rtruediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self / other
         else:
             raise TypeError(f"Unsupported operand type(s) for /")
@@ -347,8 +361,8 @@ class mhdrn:
             return other + (-1 * self)
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
-    def __mul__(self, other):#Inlcude now multiplication with mhdrn and h2!
-        if isinstance(other, (int, float)):#Include sp.Basic, sp.Number
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
             nwhdrns = []
             for hadron in self.gAhdrn():
                 nwhdrns.append(other * hadron)
@@ -365,7 +379,19 @@ class mhdrn:
                 for tnsr in other.gAhdrn():
                     h3container.append(hadron * tnsr)
             return mh3(totalngth, *h3container)
-    def __rmul__(self, other): #Include sp.Basic, sp.Number
+        elif isinstance(other, h2):
+            h3container = []
+            for hadron in self.gAhdrn():
+                h3container.append(hadron * other)
+            return mh3(totalngth, *h3container)
+        elif isinstance(other, mhdrn):
+            h2container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron1 in self.gAhdrn():
+                for hadron2 in other.gAhdrn():
+                    h2container.append(hadron1 * hadron2)
+            return mh2(totalngth, *h2container)
+    def __rmul__(self, other):
         if isinstance(other, (int, float)):
             return self * other
         elif isinstance(other, hdrn):
@@ -380,15 +406,27 @@ class mhdrn:
                 for tnsr in other.gAhdrn():
                     h3container.append(tnsr * hadron)
             return mh3(totalngth, *h3container)
+        elif isinstance(other, h2):
+            h3container = []
+            for hadron in self.gAhdrn():
+                h3container.append(other * hadron)
+            return mh3(totalngth, *h3container)
+        elif isinstance(other, mhdrn):
+            h2container = []
+            totalngth   = self.glngt() * other.glngt()
+            for hadron1 in self.gAhdrn():
+                for hadron2 in other.gAhdrn():
+                    h2container.append(hadron2 * hadron1)
+            return mh2(totalngth, *h2container)
         else:
             raise TypeError(f"wrong multiplication with multihadron state")
-    def __truediv__(self, other): #Include sp.Basic, sp.Number
+    def __truediv__(self, other):
         if isinstance(other, (int, float)):
             nwhdrns = []
             for hadron in self.gAhdrn():
                 nwhdrns.append(hadron/other)
             return mhdrn(self.sts_n, *nwhdrns)
-    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+    def __rtruediv__(self, other):
         if isinstance(other, (int, float)):
             nwhdrns = []
             for hadron in self.gAhdrn():
@@ -410,14 +448,11 @@ class mhdrn:
 # of                 the                    type                        h3
 # Divide       a          single       h2-type       with      a    number
 class h2:
-
     def __init__(self, hdrn1, hdrn2):
-
         self.hdrn1   = hdrn1
         self.hdrn2   = hdrn2
         self.ff1     = (self.hdrn1).gff()
         self.ff2     = (self.hdrn2).gff()
-
     def gsprnf(self):
         return self.ff1 * self.ff2
     def ghdrn1(self):
@@ -436,7 +471,6 @@ class h2:
             else:
                 return mh2(2, self, other)
         elif isinstance(other, mh2):
-
             nwh2    = []
             appearence = 0
             for i, towhadrons in enumerate(other.gAhdrn()):
@@ -472,25 +506,69 @@ class h2:
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
     def __mul__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             nhdrn1 = other * self.ghdrn1()
             return h2(nhdrn1, self.ghdrn2())
         elif isinstance(other, hdrn):
             return h3(self, other)
+        elif isinstance(other, mhdrn):
+            h3container = []
+            totalngth = other.glngt()
+            for hadron in other.gAhdrn():
+                h3container.append(self * hadron)
+            return mh3(totalngth, *h3container)
+        elif isinstance(other, h2):
+            hdrn_trip = self.ghdrn1() * self.ghdrn2() * other.ghdrn1()
+            return h4(hdrn_trip, other.ghdrn2())
+        elif isinstance(other, mh2):
+            h4container = []
+            totalngth = other.glngt()
+            for two_hadron in other.gAhdrn():
+                h4container.append(self * two_hadron)
+            return mh4(totalngth, *h4container)
+        elif isinstance(other, mhdrn):
+            h4container = []
+            totalngth   = self.glngt() * other.glngt()
+            for tnsr1 in self.gAhdrn():
+                for tnsr2 in other.gAhdrn():
+                    h4container.append(tnsr1 * tnsr2)
+            return mh4(totalngth, *h4container)
     def __rmul__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self * other
         elif isinstance(other, hdrn):
             hdrnpair = h2(other, self.ghdrn1())
             return h3(hdrnpair, self.ghdrn2())
+        elif isinstance(other, mhdrn):
+            h3container = []
+            totalngth = other.glngt()
+            for hadron in other.gAhdrn():
+                h3container.append(hadron * self)
+            return mh3(totalngth, *h3container)
+        elif isinstance(other, h2):
+            hdrn_trip = other.ghdrn1() * other.ghdrn2() * self.ghdrn1()
+            return h4(hdrn_trip, self.ghdrn2())
+        elif isinstance(other, mh2):
+            h4container = []
+            totalngth = other.glngt()
+            for two_hadron in other.gAhdrn():
+                h4container.append(two_hadron * self)
+            return mh4(totalngth, *h4container)
+        elif isinstance(other, mhdrn):
+            h4container = []
+            totalngth   = self.glngt() * other.glngt()
+            for tnsr1 in self.gAhdrn():
+                for tnsr2 in other.gAhdrn():
+                    h4container.append(tnsr2 * tnsr1)
+            return mh4(totalngth, *h4container)
         raise TypeError(f"Unsupported operand type(s) for *")
 
     def __truediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             nhdrn1 = self.ghdrn1() / other
             return h2(nhdrn1, self.ghdrn2())
     def __rtruediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self / other
         else:
             raise TypeError(f"Unsupported operand type(s) for /")
@@ -549,7 +627,7 @@ class mh2:
             return other + (-1 * self)
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
-    def __mul__(self, other): #Include sp.Basic, sp.Number
+    def __mul__(self, other):
         if isinstance(other, (int, float)):
             nwh2s = []
             for tnsor in self.gAhdrn():
@@ -568,7 +646,7 @@ class mh2:
                 for tnsr in self.gAhdrn():
                     h3container.append(tnsr * hadron)
             return mh3(totalngth, *h3container)
-    def __rmul__(self, other): #Include sp.Basic, sp.Number
+    def __rmul__(self, other):
         if isinstance(other, (int, float)):
             return self * other
         elif isinstance(other, hdrn):
@@ -585,14 +663,14 @@ class mh2:
             return mh3(totalngth, *h3container)
         else:
             raise TypeError(f"wrong multiplication with multihadron state")
-    def __truediv__(self, other): #Include sp.Basic, sp.Number
+    def __truediv__(self, other):
         if isinstance(other, (int, float)):
             nwh2s = []
             for tnsor in self.gAhdrn():
                 nhdrn1 = tnsor.ghdrn1() / other
                 nwh2s.append(h2(nhdrn1, tnsor.ghdrn2()))
             return mh2(self.sts_n, *nwh2s)
-    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+    def __rtruediv__(self, other):
         if isinstance(other, (int, float)):
             return self / other
         else:
@@ -667,23 +745,27 @@ class h3:
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
     def __mul__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             nhdrn1     = other * self.ghdrn1()
             nhdrn_pair = nhdrn1 * self.ghdrn2()
             return h3(nhdrn_pair, self.ghdrn3())
+        elif isinstance(other, hdrn):
+            return h4(self, other)
     def __rmul__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self * other
+        elif isinstance(other, hdrn):
+            return h4(other * self.ghdrn1() * self.ghdrn2(), self.ghdrn3())
         else:
             raise TypeError(f"Unsupported operand type(s) for *")
 
     def __truediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             nhdrn1     =  self.ghdrn1() / other
             nhdrn_pair = nhdrn1 * self.ghdrn2()
             return h3(nhdrn_pair, self.ghdrn3())
     def __rtruediv__(self, other):
-        if isinstance(other, (int, float)): #Include sp.Basic, sp.Number
+        if isinstance(other, (int, float)):
             return self / other
         else:
             raise TypeError(f"Unsupported operand type(s) for /")
@@ -744,7 +826,7 @@ class mh3:
             return other + (-1 * self)
         else:
             raise TypeError(f"Unsupported operand type(s) for -")
-    def __mul__(self, other): #Include sp.Basic, sp.Number
+    def __mul__(self, other):
         if isinstance(other, (int, float)):
             nwh3s = []
             for tnsor in self.gAhdrn():
@@ -752,12 +834,22 @@ class mh3:
                 nhdrn_pair = nhdrn1 * tnsor.ghdrn2()
                 nwh3s.append(h3(nhdrn_pair, tnsor.ghdrn3()))
             return mh3(self.sts_n, *nwh3s)
-    def __rmul__(self, other): #Include sp.Basic, sp.Number
+        elif isinstance(other, hdrn):
+            nh4 = []
+            for triplet_hadrons in self.gAhdrn():
+                nh4.append(triplet_hadrons * other)
+            return mh4(self.glngt(), *nh4)
+    def __rmul__(self, other):
         if isinstance(other, (int, float)):
             return self * other
+        elif isinstance(other, hdrn):
+            nh4 = []
+            for triplet_hadrons in self.gAhdrn():
+                nh4.append(other * triplet_hadrons)
+            return mh4(self.glngt(), *nh4)
         else:
             raise TypeError(f"wrong multiplication with multihadron state")
-    def __truediv__(self, other): #Include sp.Basic, sp.Number
+    def __truediv__(self, other):
         if isinstance(other, (int, float)):
             nwh3s = []
             for tnsor in self.gAhdrn():
@@ -765,7 +857,187 @@ class mh3:
                 nhdrn_pair = nhdrn1 * tnsor.ghdrn2()
                 nwh3s.append(h3(nhdrn_pair, tnsor.ghdrn3()))
             return mh3(self.sts_n, *nwh3s)
-    def __rtruediv__(self, other): #Include sp.Basic, sp.Number
+    def __rtruediv__(self, other):
+        if isinstance(other, (int, float)):
+            return self / other
+        else:
+            raise TypeError(f"wrong division with multihadron state")
+
+
+
+
+
+
+
+
+
+
+
+
+class h4:
+    def __init__(self, hdrn_trip, hdrn4):
+        self.hdrn_pair  = hdrn_pair
+        self.hdrn1      = (self.hdrn_trip).ghdrn1()
+        self.hdrn2      = (self.hdrn_trip).ghdrn2()
+        self.hdrn3      = (self.hdrn_trip).ghdrn3()
+        self.hdrn3      = hdrn4
+        self.ff1        = (self.hdrn1).gff()
+        self.ff2        = (self.hdrn2).gff()
+        self.ff3        = (self.hdrn3).gff()
+        self.ff4        = (self.hdrn4).gff()
+        self.totalff    = self.ff1 * self.ff2 * self.ff3 * self.ff4
+    def gsprnf(self):
+        return self.totalff
+    def ghdrn1(self):
+        return hdrn(self.totalff, (self.hdrn1).ghdrn_t(), (self.hdrn1).gmntm(), *(self.hdrn1).gqrks(), barness = (self.hdrn1).gbarness())
+    def ghdrn2(self):
+        return hdrn(1, (self.hdrn2).ghdrn_t(), (self.hdrn2).gmntm(), *(self.hdrn2).gqrks(), barness = (self.hdrn2).gbarness())
+    def ghdrn3(self):
+        return hdrn(1, (self.hdrn3).ghdrn_t(), (self.hdrn3).gmntm(), *(self.hdrn3).gqrks(), barness = (self.hdrn3).gbarness())
+    def ghdrn4(self):
+        return hdrn(1, (self.hdrn4).ghdrn_t(), (self.hdrn4).gmntm(), *(self.hdrn4).gqrks(), barness = (self.hdrn4).gbarness())
+    def gAhdrn(self):
+        return [self.ghdrn1(), self.ghdrn2(), self.ghdrn3()]
+    def __eq__(self, other):
+        return isinstance(other, h3) and self.ghdrn1() == other.ghdrn1() and self.ghdrn2() == other.ghdrn2() and self.ghdrn3() == other.ghdrn3() and self.ghdrn4() == other.ghdrn4()
+    def __add__(self, other):
+        if isinstance(other, h4):
+            if self == other:
+                nhdrn1 = self.ghdrn1() + other.ghdrn1()
+                nhdrn_trip = nhdrn1 * self.ghdrn2() * self.ghdrn3() 
+                return h3(nhdrn_trip, self.ghdrn4())
+            else:
+                return mh4(2, self, other)
+        elif isinstance(other, mh4):
+            nwh4    = []
+            appearence = 0
+            for i, thrhadrons in enumerate(other.gAhdrn()):
+                if (thrhadrons == self) and (appearence == 0):
+                    nthdrns = thrhadrons + self
+                    nwh4.append(nthdrns)
+                    appearence += 1
+                else:
+                    nwh4.append(thrhadrons)
+            if appearence == 0:
+                nwlngt  = other.glngt()  + 1
+                nwh4.append(self)
+                return mh4(nwlngt, *nwh4)
+            else:
+                nwlngt  = other.glngt()
+                return mh4(nwlngt, *nwh4)
+    def __radd__(self, other):
+        if isinstance(other, mh4):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, h4):
+            return self + (-1 * other)
+        elif isinstance(other, mh4):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, h4):
+            return other + (-1 * self)
+        elif isinstance(other, mh4):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            nhdrn1     = other * self.ghdrn1()
+            nhdrn_trip = nhdrn1 * self.ghdrn2() * self.ghdrn3()
+            return h4(nhdrn_trip, self.ghdrn4())
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self * other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for *")
+
+    def __truediv__(self, other):
+        if isinstance(other, (int, float)):
+            nhdrn1     =  self.ghdrn1() / other
+            nhdrn_trip = nhdrn1 * self.ghdrn2() * self.ghdrn3()
+            return h4(nhdrn_trip, self.ghdrn4())
+    def __rtruediv__(self, other):
+        if isinstance(other, (int, float)):
+            return self / other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for /")
+
+
+
+
+class mh4:
+    def __init__(self, sts_n, *h4s):
+        self.sts_n = sts_n
+        self.h4s = h4s
+    def glngt(self):
+        return self.sts_n
+    def gOhdrn(self, nhdrn):
+        return self.h4s[nhdrn]
+    def gAhdrn(self):
+        return list(self.h4s)
+    def __add__(self, other):
+        if isinstance(other, mh4):
+            added_sts_n = other.glngt()  + self.glngt()
+            added_hdrns = other.gAhdrn() + self.gAhdrn()
+            return mh4(added_sts_n, *added_hdrns)
+        elif isinstance(other, h4):
+            nwh4    = []
+            appearence = 0
+            for i, thrhadrons in enumerate(self.gAhdrn()):
+                if (thrhadrons == other) and (appearence == 0):
+                    nthdrns = thrhadrons + other
+                    nwh4.append(nthdrns)
+                    appearence += 1
+                else:
+                    nwh4.append(thrhadrons)
+            if appearence == 0:
+                nwlngt  = self.glngt()  + 1
+                nwh4.append(other)
+                return mh4(nwlngt, *nwh4)
+            else:
+                nwlngt  = self.glngt()
+                return mh4(nwlngt, *nwh4)
+    def __radd__(self, other):
+        if isinstance(other, h4):
+            return self + other
+        else:
+            raise TypeError(f"Unsupported operand type(s) for +")
+    def __sub__(self, other):
+        if isinstance(other, mh4):
+            return self + (-1 * other)
+        elif isinstance(other, h4):
+            return self + (-1 * other)
+    def __rsub__(self, other):
+        if isinstance(other, mh4):
+            return other + (-1 * self)
+        elif isinstance(other, h4):
+            return other + (-1 * self)
+        else:
+            raise TypeError(f"Unsupported operand type(s) for -")
+    def __mul__(self, other):
+        if isinstance(other, (int, float)):
+            nwh4s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1     = other * tnsor.ghdrn1()
+                nhdrn_trip = nhdrn1 * tnsor.ghdrn2() * tnsor.ghdrn3()
+                nwh4s.append(h4(nhdrn_trip, tnsor.ghdrn4()))
+            return mh4(self.sts_n, *nwh4s)
+    def __rmul__(self, other):
+        if isinstance(other, (int, float)):
+            return self * other
+        else:
+            raise TypeError(f"wrong multiplication with multihadron state")
+    def __truediv__(self, other):
+        if isinstance(other, (int, float)):
+            nwh4s = []
+            for tnsor in self.gAhdrn():
+                nhdrn1     = tnsor.ghdrn1() / other
+                nhdrn_trip = nhdrn1 * tnsor.ghdrn2() * tnsor.ghdrn3()
+                nwh4s.append(h4(nhdrn_trip, tnsor.ghdrn4()))
+            return mh4(self.sts_n, *nwh4s)
+    def __rtruediv__(self, other):
         if isinstance(other, (int, float)):
             return self / other
         else:
@@ -790,13 +1062,13 @@ def Delta(ispin, mntm1 = None):
         return state[ispin]
     else:
         raise TypeError(f"Error: First argument of delta must be the isospin and it mus be in 3/2, 1/2, -1/2 or -3/2")
-def sigma(ispin, mntm1 = None):
+def Sigma(ispin, mntm1 = None):
     if mntm1 == None:
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'sigma', mntm, 'u', 'd', 's', barness = fls),
-           -1:  hdrn(1, 'sigma', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {1: hdrn(1, 'Sigma+', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma0', mntm, 'u', 'd', 's', barness = fls),
+           -1:  hdrn(1, 'Sigma-', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -857,9 +1129,32 @@ def Pion(ispin, mntm1 = None):
     else:
         raise TypeError(f"Error: First argument of kaon must be the its type, i.e. +, - or 0 ")
 
-#Pip = [1, [2.2, 1], "M"]
-#Pim = [-1, [1.2, 2], "M"]
-#Pi0 = [[1/(sp.sqrt(2)), [2.2, 2],'M'], [-1/(sp.sqrt(2)), [1.2, 1],'M']]
+
+def sigma(ispin, mntm1 = None):
+    if mntm1 == None:
+        mntm = 1
+    else:
+        mntm = mntm1
+    return hdrn(1/(2**(1/2)), 'sigma', mntm, 'dB', 'd', barness = fls) + hdrn(1/(2**(1/2)), 'sigma', mntm, 'uB', 'uB', barness = fls)
+
+def Phi(ispin, mntm1 = None):
+    if mntm1 == None:
+        mntm = 1
+    else:
+        mntm = mntm1
+    return hdrn(1, 'phi', mntm, 'sB', 's', barness = fls)
+def DMeson(ispin, mntm1 = None):
+    if mntm1 == None:
+        mntm = 1
+    else:
+        mntm = mntm1
+    state = {'+': hdrn(1, 'D+', mntm, 'dB', 'c', barness = fls), '-':  hdrn(1, 'D-', mntm, 'cB', 'd', barness = fls)
+            , 0:  hdrn(1, 'D0', mntm, 'uB', 'c', barness = fls)}
+    if ispin in state:
+        return state[ispin]
+    else:
+        raise TypeError(f"Error: First argument of DMeson must be the its type, i.e. +, - or 0 ")
+
 
 
 ################################################################################################
@@ -874,7 +1169,7 @@ class dgrm_container:
     def __init__(self, *dgrms):
         self.dgrms = dgrms
     def gdiagrams (self): 
-        return list(self.dgrms)
+        return [diagram for diagram in list(self.dgrms) if isinstance(diagram, dgrm) and diagram.gff() != 0]
     def gdgrms(self):
         sp1      = list(self.dgrms)
         simsp1   = []
@@ -896,7 +1191,7 @@ class dgrm_container:
             if i1 % 100 == 0 and i1 != 0:
                 print(f"*** Simplifying went through diagram {i1} ***")
         print(f" {counter} diagrams have been reduced")
-        return simsp1
+        return [diagram for diagram in simsp1 if isinstance(diagram, dgrm) and diagram.gff() != 0]
     def __add__(self, other):
         if isinstance(other, int) and other == 0:
             return self
@@ -924,6 +1219,10 @@ class prpgtr:
         return self.quark1
     def gqrk2(self):
         return self.quark2
+    def ghdrn1(self):
+        return self.quark1.ghdrn_ontime()
+    def ghdrn2(self):
+        return self.quark2.ghdrn_ontime()
     def gbar(self):
         if (self.quark1).gflvr()[-1] == 'B':
             return self.quark1
@@ -934,6 +1233,10 @@ class prpgtr:
             return self.quark1
         else:
             return self.quark2
+    def gHbar(self):
+        return self.gbar().ghdrn_ontime()
+    def gHnbar(self):
+        return self.gnbar().ghdrn_ontime()
     def gff(self):
         return self.factor
     def numbering(self):
@@ -1037,7 +1340,11 @@ class dgrm:
             q1 = propagator.gbar()
             q2 = propagator.gnbar()
             list_of_propagators.append([[q2.gtm(), q2.ghdrn_n(), q2.gqrk_hdrn_p()], [q1.gtm(), q1.ghdrn_n(), q1.gqrk_hdrn_p()]])
-        return [self.gff(), list_of_propagators]
+        print("numerical factor = ", self.gff())
+        print("Topology: ")
+        print(list_of_propagators)
+        diagramplot(self)
+        print("************************************************")
     def __add__(self, other):
         if isinstance(other, int) and other == 0:
             return self
@@ -1184,7 +1491,7 @@ def creatograms(quarkline):
         print("Done.")
     else:
         print("Ask Herz to update the wicktract-code")
-        print("to involve more that 4 different flavors at the same time!")
+        print("to involve more than 4 different flavors at the same time!")
         raise TypeError("Error!")
     print("Done.")
     print(f"In total, for this correlator there are {len(final_diagram_list)} diagrams")
@@ -1603,15 +1910,26 @@ class wicktract:
             final_result.append(creatograms(sp1[sr_position]))
             c_counter += 1
         print("**********************************************")
-        print("Now add all correlators to each other")
-        print(" ")
-        total_diagrams = []
-        for dgr_container in final_result:
-            total_diagrams.extend(dgr_container.gdiagrams())
-        print(f"All diagrams are added into one correlator. There are {len(total_diagrams)} diagrams")
-        sp1 = dgrm_container(*total_diagrams).gdgrms()
-        print(" ")
-        print("********")
+        if len(sp1) > 1:
+            print("Now add all diagrams of different correlators to each other")
+            print(" ")
+            total_diagrams = []
+            for dgr_container in final_result:
+                total_diagrams.extend(dgr_container.gdiagrams())
+            print(f"All diagrams are added into one correlator. There are {len(total_diagrams)} diagrams")
+            sp1 = dgrm_container(*total_diagrams).gdgrms()
+            print(" ")
+            print("**********************************************")
+        elif len(sp1) == 1:
+            print(" ")
+            total_diagrams = []
+            for dgr_container in final_result:
+                total_diagrams.extend(dgr_container.gdiagrams())
+            sp1 = dgrm_container(*total_diagrams).gdiagrams()
+            print(" ")
+            print("********")
+        else:
+            raise TypeError("Failed to identity correlators")
         extract_colbaryons_pairs = self.squark_pair()
         if len(extract_colbaryons_pairs) != 0:
             simsp1   = []
@@ -1639,7 +1957,8 @@ class wicktract:
             print("To visualize the diagrams use the attribute bulavision() ")
             return dgrm_container(*simsp1).gdiagrams()
         else:
-            return dgrm_container(*sp1).gdiagrams()
+            print("To visualize the diagrams use the attribute bulavision() ")
+            return sp1
 class qrk_ontime:
 # a class which takes quarks  and  associates  time  and  number  to  them
 # by time is meant  sink, source or current/s, while the number stands for
@@ -1693,7 +2012,7 @@ class hdrn_ontime:
     def gnmbr(self):
         return self.nmbr
     def ghdrn(self):
-        return self.hdrn
+        return self.hadron
     def ghdrn_t(self):
         return self.hadron.ghdrn_t()
     def gnqrks(self):
@@ -1709,3 +2028,186 @@ class hdrn_ontime:
     def __eq__(self, other):
         return isinstance(other, hdrn_ontime) and self.gtm() == other.gtm() and self.ghdrn() == other.ghdrn()
 ### Untill here all seems logic
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+from matplotlib.patches import FancyArrowPatch, Arc
+
+
+def diagramplot(diagram):
+    all_propagators = diagram.gpropagators()
+    seen       = set()
+    lst_ts     = set()
+    lst_hdrns  = []
+    for propagator in all_propagators:
+        if (propagator.ghdrn1().gnmbr(), propagator.ghdrn1().ghdrn_t(), propagator.ghdrn1().gtm()  ) not in seen:
+            lst_hdrns.append(propagator.ghdrn1())
+            seen.add((propagator.ghdrn1().gnmbr(), propagator.ghdrn1().ghdrn_t(), propagator.ghdrn1().gtm() ))
+            lst_ts.add(propagator.ghdrn1().gtm())
+        if (propagator.ghdrn2().gnmbr(), propagator.ghdrn2().ghdrn_t(), propagator.ghdrn2().gtm() )not in seen:
+            lst_hdrns.append(propagator.ghdrn2())
+            seen.add((propagator.ghdrn2().gnmbr(), propagator.ghdrn2().ghdrn_t(), propagator.ghdrn2().gtm() ))
+            lst_ts.add(propagator.ghdrn2().gtm())
+    #maximal number of hadrons on a time slice
+    mnhts   = {}
+    hdrns_t = {}
+    for hadron in lst_hdrns:
+        mnhts[hadron.gtm()]   = [0]
+        hdrns_t[hadron.gtm()] = []
+    for hadron in lst_hdrns:
+        mnhts[hadron.gtm()][0] += 1
+    hadron_ts = 0
+    for timslice in mnhts:
+        if mnhts[timslice][0] > hadron_ts:
+            hadron_ts = mnhts[timslice][0]
+    for hadron in lst_hdrns:
+        hdrns_t[hadron.gtm()].append(hadron)
+    #Build now the coordinate system with the Hadrons and quarks inside of them
+    fig, ax     = plt.subplots()
+    time_slices = len(lst_ts)
+    sky_blue = (135/255, 206/255, 235/255)
+    T        = {}
+    if len(hdrns_t) == 2:
+        y_ver = {0 : 1, 1: 1}
+        ax.text(1, 3 * hadron_ts + 4.5, 'snk', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text(3 * time_slices, 3 * hadron_ts + 4.5, 'src', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        for timslice in hdrns_t:
+            for hadron in hdrns_t[timslice]:
+                yco = 3 * hadron_ts + 2 * y_ver[hadron.gtm()]
+                if timslice == 1:
+                    hadronP = patches.Ellipse((1, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(0, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(0, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(1 , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (1 , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 0:
+                    xco = 3 * time_slices
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco + 1, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco + 1, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                else:
+                    raise TypeError("Two time slices are given, but they do not correspond to sink and source (1, 0)")
+    elif len(hdrns_t) == 3:
+        y_ver = {0 : 1, 1: 1, 2: 1}
+        ax.text(1, 3 * hadron_ts + 4.5, 'snk', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text(3 * time_slices, 3 * hadron_ts + 4.5, 'src', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text((3 * time_slices - 1)/2 + 1, 3 * hadron_ts + 4.5, 'J (2)', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        for timslice in hdrns_t:
+            for hadron in hdrns_t[timslice]:
+                yco = 3 * hadron_ts + 2 * y_ver[hadron.gtm()]
+                if timslice == 1:
+                    hadronP = patches.Ellipse((1, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(0, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(0, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(1 , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (1 , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 2:
+                    xco = (3*time_slices-1)/2 + 1
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco-1, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco-1, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 0:
+                    xco = 3 * time_slices
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco + 1.2, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco + 1, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                else:
+                    raise TypeError("There must be at least one time slice for  sink (1), one source (0) and a current (2)")
+    elif len(hdrns_t) == 4:
+        y_ver = {0 : 1, 1: 1, 2: 1, 3: 1}
+        ax.text(1, 3 * hadron_ts + 4.5, 'snk', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text(3 * time_slices, 3 * hadron_ts + 4.5, 'src', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text((3 * time_slices - 1)/2 - 1, 3 * hadron_ts + 4.5, 'J (2)', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        ax.text((3 * time_slices - 1)/2 + 3, 3 * hadron_ts + 4.5, 'J (3)', fontsize=15, ha='center', va='center', color='gray', weight='bold')
+        for timslice in hdrns_t:
+            for hadron in hdrns_t[timslice]:
+                yco = 3 * hadron_ts + 2 * y_ver[hadron.gtm()]
+                if timslice == 1:
+                    hadronP = patches.Ellipse((1, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(-0.4, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(-0.4, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(1 , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (1 , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 2:
+                    xco = (3*time_slices-1)/2-1
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco-1.2, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco-1.2, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 3:
+                    xco = (3*time_slices-1)/2+3
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco-1.2, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco-1.2, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                elif timslice == 0:
+                    xco = 3 * time_slices
+                    hadronP = patches.Ellipse((xco, yco), width=1, height=3, edgecolor='black', facecolor=sky_blue, lw=2)
+                    ax.text(xco + 1.5, yco+1, hadron.ghdrn_t(), fontsize=10, ha='center', va='center', color='black')
+                    ax.text(xco + 1.5, yco+0.5, f"({hadron.gnmbr()})", fontsize=10, ha='center', va='center', color='black')
+                    for i, quark in enumerate(hadron.ghdrn().O()):
+                        ax.text(xco , yco + 1 - i, quark.gqrk_hdrn_p(), fontsize=14, ha='center', va='center', color='black')
+                        T[(hadron.gtm(), quark.ghdrn_t(), hadron.gnmbr(), quark.gqrk_hdrn_p())] = (xco , yco + 1 - i)
+                    y_ver[hadron.gtm()] -= 2
+                    ax.add_patch(hadronP)
+                else:
+                    raise TypeError("There must be at least one time slice for  sink (1), one source (0) and current2 (2 and 3)")
+    for propagator in all_propagators:
+        coordinate_quarkBar = T[(propagator.gHbar().gtm(), propagator.gbar().ghdrn_t(), propagator.gHbar().gnmbr(), propagator.gbar().gqrk_hdrn_p())]
+        coordinate_quarknBar = T[(propagator.gHnbar().gtm(), propagator.gnbar().ghdrn_t(), propagator.gHnbar().gnmbr(), propagator.gnbar().gqrk_hdrn_p())]
+        x1 = coordinate_quarkBar[0]
+        y1 = coordinate_quarkBar[1]
+        x2 = coordinate_quarknBar[0]
+        y2 = coordinate_quarknBar[1]
+        if propagator.gbar().gflvr() in ['u', 'uB', 'd', 'dB']:
+            clr = 'black'
+        elif propagator.gbar().gflvr() in ['s', 'sB']:
+            clr = 'red'
+        elif propagator.gbar().gflvr() in ['c', 'cB']:
+            clr = 'green'
+        elif propagator.gbar().gflvr() in ['b', 'bB']:
+            clr = 'orange'
+        else:
+            raise TypeError("Quatk flavor mus be in [u, d, s, c, uB, dB, sB, cB]")
+        if propagator.gHbar().gtm() != propagator.gHnbar().gtm():
+            arrow = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle='->', color=clr, lw=1.5, mutation_scale=15)
+            ax.add_patch(arrow)
+        else:
+            arrow = FancyArrowPatch((x1, y1), (x2, y2),connectionstyle="arc3,rad=0.5",arrowstyle="->", color=clr, lw=1.5, mutation_scale=15)
+            ax.add_patch(arrow)
+    ax.set_xlim(0, 3 * time_slices +1)
+    ax.set_ylim(0, 3 * hadron_ts + 4)
+    ax.axis('off')
+    plt.show()
