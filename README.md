@@ -24,7 +24,7 @@ they can be combined in various ways. Examples:
 These combinations allow for different constructions of hadron operators.  
  
 
-# ⭐ bar of an operator ⭐
+# ⭐ bar of an Operator ⭐
 
 To obtain a general state of hadrons **O** in bar (i.e. to obtain **OB**), do the following:
 **OB** = bar(**O**)
@@ -32,7 +32,7 @@ To obtain a general state of hadrons **O** in bar (i.e. to obtain **OB**), do th
 
 
 
-# ⭐ Defined Hadron operators ⭐
+# ⭐ Defined Hadron Operators ⭐
 **Δ⁺⁺** = Delta(3/2)
 **Δ⁺** = Delta(1/2)
 **Δ⁰** = Delta(-1/2)
@@ -76,7 +76,7 @@ To obtain a general state of hadrons **O** in bar (i.e. to obtain **OB**), do th
 **K-** = Kaon('-')
 
 
-# ⭐ Hadrons with momentum ⭐
+# ⭐ Hadrons with Momentum ⭐
 
 Momentum can be added to any operators by inserting it simply as an argument, e.g., if we wan to consider a proton with momentum 5, we define:
 
@@ -90,7 +90,7 @@ Lambda(-10)
 
 
 
-# ⭐ Performing the contractions ⭐
+# ⭐ Performing the Contractions ⭐
 
 # ⭐ 1. Step ⭐
 
