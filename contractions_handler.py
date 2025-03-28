@@ -292,8 +292,23 @@ def bar(hdrn_state):
             nhdrnpair = hdrn3 * hdrn2
             nwh3.append(h3(nhdrnpair, hdrn1))
         return mh3(hdrn_state.glngt(), *nwh3)
-
-
+    elif isinstance(hdrn_state, h4):
+        hdrn1 = barOH(hdrn_state.ghdrn1())
+        hdrn2 = barOH(hdrn_state.ghdrn2())
+        hdrn3 = barOH(hdrn_state.ghdrn3())
+        hdrn4 = barOH(hdrn_state.ghdrn4())
+        nhdrntrip = hdrn4 * hdrn3 * hdrn2
+        return h4(nhdrntrip, hdrn1)
+    elif isinstance(hdrn_state, mh4):
+        nwh4 = []
+        for tnsr in hdrn_state.gAhdrn():
+            hdrn1 = barOH(tnsr.ghdrn1())
+            hdrn2 = barOH(tnsr.ghdrn2())
+            hdrn3 = barOH(tnsr.ghdrn3())
+            hdrn4 = barOH(tnsr.ghdrn4())
+            nhdrntrip = hdrn4 * hdrn3 * hdrn2
+            nwh4.append(h4(nhdrntrip, hdrn1))
+        return mh4(hdrn_state.glngt(), *nwh4)
 
 # this  calss  is  a  superposition     of     single-hadron     operators
 # sts_n = number of states. It tells how many hadorns are in superposition
@@ -876,11 +891,11 @@ class mh3:
 
 class h4:
     def __init__(self, hdrn_trip, hdrn4):
-        self.hdrn_pair  = hdrn_pair
+        self.hdrn_trip  = hdrn_trip
         self.hdrn1      = (self.hdrn_trip).ghdrn1()
         self.hdrn2      = (self.hdrn_trip).ghdrn2()
         self.hdrn3      = (self.hdrn_trip).ghdrn3()
-        self.hdrn3      = hdrn4
+        self.hdrn4      = hdrn4
         self.ff1        = (self.hdrn1).gff()
         self.ff2        = (self.hdrn2).gff()
         self.ff3        = (self.hdrn3).gff()
@@ -897,7 +912,7 @@ class h4:
     def ghdrn4(self):
         return hdrn(1, (self.hdrn4).ghdrn_t(), (self.hdrn4).gmntm(), *(self.hdrn4).gqrks(), barness = (self.hdrn4).gbarness())
     def gAhdrn(self):
-        return [self.ghdrn1(), self.ghdrn2(), self.ghdrn3()]
+        return [self.ghdrn1(), self.ghdrn2(), self.ghdrn3(), self.ghdrn4()]
     def __eq__(self, other):
         return isinstance(other, h3) and self.ghdrn1() == other.ghdrn1() and self.ghdrn2() == other.ghdrn2() and self.ghdrn3() == other.ghdrn3() and self.ghdrn4() == other.ghdrn4()
     def __add__(self, other):
@@ -1572,7 +1587,7 @@ class OpTimeSlice:
         self.hdrn_state = hdrn_state
     def organizeH(self):
         stntme = {}
-        if isinstance(self.hdrn_state, (hdrn, h2, h3)):
+        if isinstance(self.hdrn_state, (hdrn, h2, h3, h4)):
             statstic_hadrons0 = (self.hdrn_state).gAhdrn()
             nwhdrns = []
             counter = 0
@@ -1584,7 +1599,7 @@ class OpTimeSlice:
                 nwhdrns.append(hdrn_ontime(self.tm, counter, hadron))
                 counter += 1
             stntme[0] = nwhdrns
-        elif isinstance(self.hdrn_state, (mhdrn, mh2, mh3)):
+        elif isinstance(self.hdrn_state, (mhdrn, mh2, mh3, mh4)):
             superposition = (self.hdrn_state).gAhdrn()
             sprpstncntr = 0
             for st in superposition:
