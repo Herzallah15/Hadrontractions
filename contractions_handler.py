@@ -2183,7 +2183,7 @@ def diagramplot(diagram):
                     y_ver[hadron.gtm()] -= 2
                     ax.add_patch(hadronP)
                 else:
-                    raise TypeError("There must be at least one time slice for  sink (1), one source (0) and current2 (2 and 3)")
+                    raise TypeError("There must be at least one time slice for  sink (1), one source (0) and current2 (2 and 3) ")
     for propagator in all_propagators:
         coordinate_quarkBar = T[(propagator.gHbar().gtm(), propagator.gbar().ghdrn_t(), propagator.gHbar().gnmbr(), propagator.gbar().gqrk_hdrn_p())]
         coordinate_quarknBar = T[(propagator.gHnbar().gtm(), propagator.gnbar().ghdrn_t(), propagator.gHnbar().gnmbr(), propagator.gnbar().gqrk_hdrn_p())]
