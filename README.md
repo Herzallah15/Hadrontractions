@@ -66,21 +66,32 @@ Lambda(-10)
 
 # ⭐ 1. Step ⭐
 
-Define the operators, i.e. 
+Define the operators, e.g., 
 
 O1    = Nucleon(1/2) *  Delta(3/2)
+
+
 J     = Pion('+') * Pion('-')
+
+
 O2    = bar(O1)
 
 # ⭐ 2. Step ⭐
 
 
 Put the defined operators on the corresponding time slices, 0 for source, 1 for sink, 2 for the first current and 3 for the second currents(the currents do not have to be there, but sink and source must always be given). This is achieved, e.g.,  as follows:
+
+
 O1_ontime  = OpTimeSlice(0, O1)
+
+
 O2_ontime  = OpTimeSlice(1, O2)
+
+
 J_ontime   = OpTimeSlice(2, J)
 
 As next define the correlator in the order you want to be in, i.e.:
+
 
 Correlator = O2_ontime * J_ontime * O1_ontime
 
@@ -101,4 +112,6 @@ To see the results saved in Result we go through each diagram saved in Result an
 
 
 for diagram in Result:
+
     diagram.bulavision()
+    
