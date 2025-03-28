@@ -1,6 +1,5 @@
 # ⭐ Defined Hadron operators ⭐
 **Δ⁺⁺** = Delta(3/2)
-**Δ̅⁺⁺** = DeltappB
 **Δ⁺** = Delta(1/2)
 **Δ⁰** = Delta(-1/2)
 **Δ⁻** = Delta(-3/2)
