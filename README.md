@@ -1,3 +1,31 @@
+# ⭐ How to define Operators ⭐
+
+All operators are constructed from single hadron operators. To define a state, the first step is to break it down into hadrons. After that, the hadrons are combined with each other—either by multiplying or adding them—depending on the nature of the state.
+
+A single hadron operator O with momentum p is generally defined as:  
+O = n * q1 * q2 * q3,  
+
+where:  
+- n is a numerical coefficient,  
+- q1, q2, and q3 are quarks from the set {u, ub, d, db, s, sb, c, cb}.  
+
+This operator can be written as:  
+O = hdrn(n, 'name_of_the_hadron', p, q1, q2, q3)  
+
+For mesons, which consist of only two quarks, q3 is not needed.  
+
+If multiple single-hadron operators are defined, e.g., O1, O2, O3, and O4,  
+they can be combined in various ways. Examples:  
+
+- 4 * O1 * O2 - 7 * O3 * O4  
+- O1 + O2 + O3  
+- O1 * O2  
+
+These combinations allow for different constructions of hadron operators.  
+ 
+
+
+
 # ⭐ Defined Hadron operators ⭐
 **Δ⁺⁺** = Delta(3/2)
 **Δ⁺** = Delta(1/2)
