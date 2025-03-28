@@ -111,7 +111,6 @@ Result contains now all diagrams, simplified in the most possible way.
 To see the results saved in Result we go through each diagram saved in Result and call the attribute bulavision() (bulavision = bulava + vision), as follows:
 
 
-for diagram in Result:
-
+   for diagram in Result:
     diagram.bulavision()
     
