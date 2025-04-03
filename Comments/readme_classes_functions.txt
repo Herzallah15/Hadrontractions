@@ -1,7 +1,3 @@
-
-
-
-
 **********************              class qrk                      **********************
 
 a class to generate quarks that remember from  which  hadron  they   are.
@@ -80,7 +76,7 @@ it adds both to each others and gives back a new superposition with
 the same length, otherwise it adds self to the superposition and
 increase the length by 1.
 
-III: wit we have a minus, then it is considered as plus as follows:
+III: If we have a minus, then it is considered as plus as follows:
 self  - other = self  + ( -1 * other )
 other - self  = other + ( -1 * self  )
 
@@ -118,3 +114,56 @@ each term is a h4-typed object.
 
 VIII: For __rmul__ we do exactly the same as for __mul__ but
 with different ordering for the cases 2-7
+
+*****************************************************************************************
+
+
+
+**********************             function barOH                   **********************
+
+
+function     to     generate    the   bar version of a one single-hadron.
+if the hadron is to be taken in bar, then its name will    be    changed
+B is removed  when  taking  the  bar of a hadron which is already in bar
+or  B is   added    in  when     the    hadron    is    not    in    bar.
+The idea is: It takes all properties of the hadron as they are       and 
+create a new hadron, with the same properties, except:  barness-argument
+is forwarded as true, and the quarks are forwarded in reversed     order.
+
+**********************               function bar                   **********************
+
+It takes any state of hadrons, and takes each term separately and  gives
+back the same object, but with hadrons are in reversed order and    each
+hadron is taken in barOH. This is the general function that is used   to
+obtain any state of the type hdrn, mhdrn, h1, h2, h3, h4, mh2, mh2,  mh3
+or        mh4        in          bar.
+
+*****************************************************************************************
+
+
+
+**********************              class mhdrn                     **********************
+
+this  calss  is  a  superposition     of     single-hadron     operators
+sts_n = number of states. It tells how many hadorns are in superposition
+hdrns              are                    hdrn-type              objects
+get-functions to extract all   relevant     infromations  from the mhdrn
+glngt: function    to   get    the    length    of   the   superposition
+gOhdrn: function  to  pick up    one hadron   with        number "nhdrn"
+gAhdrn: function   to   give  all hadrons in the superposition in a list
+
+The following operators are overloaded:
+
+****** __add__ ****** ****** __sub__ ****** as follows:
+I: If other is of type mhdrn:
+1. add        two       mhdrn       states       to       each       others
+II: If other is of type hdrn
+1. See if other    can be added to one of the hadrons of the superposition
+2. Otherwise add it to the superposition as a new term and hence  increase
+the length   of          the          superposition          by          1.
+III: If we have a minus, then it is considered as plus as follows:
+self  - other = self  + ( -1 * other )
+other - self  = other + ( -1 * self  )
+
+
+****** __mul__ ****** ****** __rmul__ ****** as follows:
