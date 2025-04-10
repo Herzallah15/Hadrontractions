@@ -1082,8 +1082,8 @@ def Sigma(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'Sigma+', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma0', mntm, 'u', 'd', 's', barness = fls),
-           -1:  hdrn(1, 'Sigma-', mntm, 'd', 'd', 'd', barness = fls)}
+    state = {1: hdrn(1, 'Sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma', mntm, 'u', 'd', 's', barness = fls),
+           -1:  hdrn(1, 'Sigma', mntm, 'd', 'd', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -1150,7 +1150,7 @@ def sigma(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    return hdrn(1/(2**(1/2)), 'sigma', mntm, 'dB', 'd', barness = fls) + hdrn(1/(2**(1/2)), 'sigma', mntm, 'uB', 'uB', barness = fls)
+    return hdrn(1/(2**(1/2)), 'sigma', mntm, 'dB', 'd', barness = fls) + hdrn(1/(2**(1/2)), 'sigma', mntm, 'uB', 'u', barness = fls)
 
 def Phi(ispin, mntm1 = None):
     if mntm1 == None:
@@ -1772,7 +1772,7 @@ class wicktract:
             print("Perform now the final simplification...")
             print("")
             return comList
-        p_sp0 = ['sigma', 'sigmaB', 'omxi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
+        p_sp0 = ['Sigma', 'SigmaB', 'omxi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
         seen  = []
         f_sp0 = ['delta', 'deltaB', 'omega', 'omegaB']
         f_sp  = {}
