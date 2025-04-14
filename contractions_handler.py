@@ -1772,7 +1772,7 @@ class wicktract:
             print("Perform now the final simplification...")
             print("")
             return comList
-        p_sp0 = ['Sigma', 'SigmaB', 'omxi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
+        p_sp0 = ['Sigma', 'SigmaB', 'xi', 'xiB', 'nucleon', 'nucleonB', 'lambda', 'lambdaB']
         seen  = []
         f_sp0 = ['delta', 'deltaB', 'omega', 'omegaB']
         f_sp  = {}
