@@ -1083,7 +1083,7 @@ def Sigma(ispin, mntm1 = None):
     else:
         mntm = mntm1
     state = {1: hdrn(1, 'Sigma', mntm, 'u', 'u', 's', barness = fls), 0:  hdrn(2**(1/2), 'Sigma', mntm, 'u', 'd', 's', barness = fls),
-           -1:  hdrn(1, 'Sigma', mntm, 'd', 'd', 'd', barness = fls)}
+           -1:  hdrn(1, 'Sigma', mntm, 'd', 'd', 's', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -1103,7 +1103,7 @@ def Xi(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {1: hdrn(1, 'xi', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(-1, 'xi', mntm, 's', 's', 'd', barness = fls)}
+    state = {1: hdrn(1, 'xi', mntm, 's', 's', 'u', barness = fls), -1:  hdrn(1, 'xi', mntm, 's', 's', 'd', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
@@ -1137,8 +1137,8 @@ def Pion(ispin, mntm1 = None):
         mntm = 1
     else:
         mntm = mntm1
-    state = {'+': hdrn(1, 'Pi+', mntm, 'dB', 'u', barness = fls), '-':  hdrn(-1, 'Pi-', mntm, 'uB', 'd', barness = fls)
-            , 0:  hdrn(1/2**(1/2), 'Pi0', mntm, 'dB', 'd', barness = fls) + hdrn(-1/2**(1/2), 'Pi0', mntm, 'uB', 'u', barness = fls)}
+    state = {1: hdrn(1, 'Pi', mntm, 'dB', 'u', barness = fls), -1:  hdrn(-1, 'Pi', mntm, 'uB', 'd', barness = fls)
+            , 0:  hdrn(1/2**(1/2), 'Pi', mntm, 'dB', 'd', barness = fls) + hdrn(-1/2**(1/2), 'Pi', mntm, 'uB', 'u', barness = fls)}
     if ispin in state:
         return state[ispin]
     else:
